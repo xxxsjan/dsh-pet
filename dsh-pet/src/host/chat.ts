@@ -19,6 +19,7 @@ import { defaultLog } from './log-file.ts';
 import { extractChatImage, memeCatalog, type MemeEntry } from './memes.ts';
 import { modelCandidates, modelLabel, type ModelRef } from './model-selection.ts';
 import { historyStampOf } from './time-context.ts';
+import { estimateInputTokens, MESSAGE_FRAMING_TOKENS } from '../shared/token-estimate.ts';
 
 /** 生成失败原因（与 shared/whisper.ts 的 WhisperState 失败分支同构）。 */
 export type ChatGenerateResult =
@@ -36,6 +37,8 @@ export interface ChatMemoryMessage {
   meme?: string;
   /** 该轮 AI 表演的动作名（animations.categories 内的名字）；只存不送——不进上下文。 */
   action?: string;
+  /** 这一轮发往模型时粗估的输入 token（system + 历史 + 本轮正文）；只存不送——仅界面展示。 */
+  reqTokens?: number;
 }
 
 /** 单次生成超时（ms）：对话等 LLM 回复，60s 足够。 */
@@ -43,21 +46,6 @@ const TIMEOUT_MS = 60_000;
 
 /** 历史消息打时间前缀的阈值（ms）：30 分钟内的连续对话不加，避免每句都多几个 token。 */
 const HISTORY_STAMP_GAP_MS = 30 * 60 * 1000;
-
-/**
- * 粗算一段文本大约多少输入 token。
- *
- * 无分词器依赖：CJK/全角一带按约 1 token/字，拉丁一带按约 4 字符/token。
- * 只用于诊断日志，不能当服务商账单。
- */
-function estimateInputTokens(text: string): number {
-  let units = 0;
-  for (const ch of text) {
-    const code = ch.codePointAt(0) ?? 0;
-    units += code > 0x2e80 ? 1 : 0.25;
-  }
-  return Math.ceil(units);
-}
 
 /**
  * user 历史消息的正文：距现在超过阈值时，前面加 `[10月31日 22:53]`。
@@ -110,6 +98,12 @@ export interface ChatGenerateInput {
   readonly image?: PetImageRef;
   /** 单次生成超时（ms）；缺省 {@link TIMEOUT_MS}。弹幕等高频路径可缩短，超时即失败跳过。 */
   readonly timeoutMs?: number;
+  /**
+   * 每次真正发请求前回报本次的粗估输入 token（system + 历史 + 本轮正文）。
+   *
+   * 只作诊断与界面展示，不是服务商账单；回落重试时会按候选模型各回报一次。
+   */
+  readonly onApproxTokens?: (tokens: number) => void;
 }
 
 /**
@@ -119,7 +113,7 @@ export interface ChatGenerateInput {
  * @returns 回复文本（+ 命中池内的配图名），或结构化失败（provider 缺失 / 生成错误）。
  */
 export async function generateChat(input: ChatGenerateInput): Promise<ChatGenerateResult> {
-  const { ctx, system, history, userText, preferred, image } = input;
+  const { ctx, system, history, userText, preferred, image, onApproxTokens } = input;
   // 表情包侧的读池 / 校验函数按可变数组签名；这里复制一份，避免把调用方数组的引用往下传
   const pool: MemeEntry[] = [...(input.pool ?? [])];
   // 动作名单同样是「空 = 关闭」：开关关掉或 categories 没配任何动作时，指令与解析都不介入。
@@ -152,6 +146,7 @@ export async function generateChat(input: ChatGenerateInput): Promise<ChatGenera
       actions,
       image,
       timeoutMs,
+      onApproxTokens,
     });
     if (result.ok) return result;
     last = result;
@@ -177,11 +172,12 @@ interface GenerateOnce {
   readonly actions: string[];
   readonly image?: PetImageRef;
   readonly timeoutMs: number;
+  readonly onApproxTokens?: (tokens: number) => void;
 }
 
 /** 用一个确定的 provider/model 跑一次对话生成（失败原样返回结构化原因，不吞）。 */
 async function generateWith(ctx: { llm?: unknown }, once: GenerateOnce): Promise<ChatGenerateResult> {
-  const { llm, sel, system, history, userText, pool, actions, image, timeoutMs } = once;
+  const { llm, sel, system, history, userText, pool, actions, image, timeoutMs, onApproxTokens } = once;
   // 历史 → dsh-llm 消息：user 经 createUserMessage（plugin 来源），assistant 经 createAssistantMessage
   // （provider/model 只是消息的角色载体，不涉及适配器回放）。
   // 时间前缀只加在 user 上（模型会照抄 assistant 自己那侧的格式）；
@@ -244,8 +240,10 @@ async function generateWith(ctx: { llm?: unknown }, once: GenerateOnce): Promise
   ];
   const textTokens = outboundTexts.reduce((sum, part) => sum + estimateInputTokens(part), 0);
   // 每条消息另加少量角色开销；附图不按像素精算，只标有无。
-  const framingTokens = (history.length + 1) * 4;
+  const framingTokens = (history.length + 1) * MESSAGE_FRAMING_TOKENS;
   const approxTokens = textTokens + framingTokens;
+  // 回报在发起请求之前：调用方据此把「本次请求合计」记进记忆（界面展示用）。
+  onApproxTokens?.(approxTokens);
   defaultLog(
     'info',
     `[blue-fish] chat → model tokens≈${approxTokens}` +

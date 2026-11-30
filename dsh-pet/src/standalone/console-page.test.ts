@@ -109,6 +109,13 @@ test('其余分区全部接真控件：宠物、全局、物理、字体、模�
   }
   // 宠物保存与删除统一放在整个宠物卡片的底部，不再挤在基础信息标题旁。
   assert.match(html, /<div class="petBottomActions">/, '宠物卡片应有独立底部操作区');
+  // 面板分三段：标题/关闭 → 可滚动内容 → 底部操作区；后两者都是 panelDialog 的直接子级
+  assert.match(html, /class="panelDialog petPanelDialog"/, '宠物面板应有独立作用域类');
+  assert.ok(
+    html.indexOf('class="panelHead"') < html.indexOf('class="panelBody"') &&
+      html.indexOf('class="panelBody"') < html.indexOf('class="petBottomActions"'),
+    '宠物面板应为「标题栏 → 滚动区 → 保存条」的顺序',
+  );
   assert.doesNotMatch(html, /基础信息<\/h3><div class="petPanelActs"/, '保存/删除不应留在基础信息标题旁');
   assert.ok(html.indexOf('pet-persona-reset') < html.indexOf('pet-save'), '保存按钮应位于人设及其它设置区之后');
   // 用户要求删除「显示位置」下拉：界面不再出现该控件，保存时沿用条目原有 display

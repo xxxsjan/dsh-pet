@@ -269,6 +269,8 @@ export function createChatMemory(deps: ChatMemoryInput) {
             '（模型不支持读图时内核会以占位文本代替）',
         );
       }
+      // 本次请求的粗估输入 token：生成层发出前回报，回落时以真正成功的那次为准。
+      let reqTokens: number | undefined;
       // 模型：条目配置的 chatModel 优先（留空 = 不指定）；生成侧失败会回落到当前对话的模型重试一次
       const generated = await generateChat({
         ctx,
@@ -280,12 +282,22 @@ export function createChatMemory(deps: ChatMemoryInput) {
         preferred: configuredModel(found.conf, 'chatModel'),
         image,
         ...(typeof options?.timeoutMs === 'number' ? { timeoutMs: options.timeoutMs } : {}),
+        onApproxTokens: (tokens) => {
+          reqTokens = tokens;
+        },
       });
       if (!generated.ok) return generated;
       const now = Date.now();
       // 图信息只存不送：记忆要能还原「这一轮带过图、配过哪张」（聊天记录存档），
       // 但历史回放一律只带正文——否则每轮都会把旧图重发一遍给模型。
-      entry.messages.push({ role: 'user', content: text, ts: now, ...(image ? { image } : {}) });
+      entry.messages.push({
+        role: 'user',
+        content: text,
+        ts: now,
+        ...(image ? { image } : {}),
+        // 与 user 消息同轮落盘：聊天界面在这条消息下方展示「本条」与「本次请求」两个粗估值
+        ...(reqTokens !== undefined ? { reqTokens } : {}),
+      });
       entry.messages.push({
         role: 'assistant',
         content: generated.text,

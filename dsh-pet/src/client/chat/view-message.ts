@@ -62,6 +62,27 @@ function actionNode(h: ChatPanelRuntime['h'], action: string, state: ChatPanelSt
   });
 }
 
+/** 千分位：1204 → 1,204；不随系统区域设置变化，各端显示一致。 */
+function groupNumber(n: number): string {
+  return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+/**
+ * 我的消息下方的 token 粗算：当时实际发出去的整个请求（含人设与历史）。
+ *
+ * 旧记录没有 `reqTokens` 时不显示；数字带「≈」，不是服务商账单。
+ */
+function tokensNode(h: ChatPanelRuntime['h'], message: ChatMessageView): unknown {
+  if (message.reqTokens === undefined) return null;
+  const label = '本次请求 ≈' + groupNumber(message.reqTokens) + ' tokens';
+  return h('div', {
+    className: 'pet-chat-tokens',
+    'aria-label': label,
+    ...tipAttrs('粗算：中文约 1 字/词元，英文约 4 字符/词元；不含图片，也不代表账单'),
+    children: label,
+  });
+}
+
 /**
  * 头像：宠物用自己在设置页上传的头像（没上传过时宿主回退插件 logo），我是一只 Q 版小脸
  * （圆脸 + 呆毛 + 腮红 + 星星）。
@@ -153,6 +174,7 @@ export interface MessageNodeInput {
 
 /**
  * 一条消息：头像 + 气泡；图片排在文字之后，点一下放大。
+ * 我的消息在气泡下方多一行 token 粗算（右对齐，贴着气泡）。
  */
 export function messageNode(h: ChatPanelRuntime['h'], input: MessageNodeInput): unknown {
   const { message, isMe, assetRoot, avatarVersion, onOpenImage } = input;
@@ -162,26 +184,28 @@ export function messageNode(h: ChatPanelRuntime['h'], input: MessageNodeInput): 
       : message.meme !== undefined
         ? memeUrl(message.meme, assetRoot)
         : undefined;
+  const bubble = h('div', {
+    className: 'pet-chat-bubble',
+    children: [
+      h('div', { className: 'pet-chat-text', children: message.text }),
+      image === undefined
+        ? null
+        : h('button', {
+            type: 'button',
+            className: 'pet-chat-img-btn',
+            'aria-label': '点开看大图',
+            ...tipAttrs('点开看大图'),
+            onClick: () => onOpenImage(image),
+            children: h('img', { className: 'pet-chat-img', src: image, alt: '对话图片', loading: 'lazy' }),
+          }),
+    ],
+  });
   return h('div', {
     className: 'pet-chat-msg ' + (isMe ? 'is-me' : 'is-pet'),
     children: [
       avatarNode(h, isMe, assetRoot, avatarVersion),
-      h('div', {
-        className: 'pet-chat-bubble',
-        children: [
-          h('div', { className: 'pet-chat-text', children: message.text }),
-          image === undefined
-            ? null
-            : h('button', {
-                type: 'button',
-                className: 'pet-chat-img-btn',
-                'aria-label': '点开看大图',
-                ...tipAttrs('点开看大图'),
-                onClick: () => onOpenImage(image),
-                children: h('img', { className: 'pet-chat-img', src: image, alt: '对话图片', loading: 'lazy' }),
-              }),
-        ],
-      }),
+      // 用户侧的「气泡 + token」竖排成一列：数字右对齐在气泡下沿，不挤占气泡宽度
+      isMe ? h('div', { className: 'pet-chat-stack', children: [bubble, tokensNode(h, message)] }) : bubble,
     ],
   });
 }
@@ -195,7 +219,8 @@ export function roundNode(
   const { h } = rt;
   const selected = state.selected.includes(round.ts);
   // 多选模式下整轮是一张可点的卡片：选中给浅底，未选中透明（与豆包一致）
-  const className = 'blue-fish-chat-round' + (state.selecting ? ' is-selecting' : '') + (selected ? ' is-selected' : '');
+  const className =
+    'blue-fish-chat-round' + (state.selecting ? ' is-selecting' : '') + (selected ? ' is-selected' : '');
   return h('div', {
     key: String(round.ts),
     className,

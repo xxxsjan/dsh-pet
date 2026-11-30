@@ -310,6 +310,23 @@ export const PANEL_CSS = `
   white-space: pre-wrap;
 }
 
+/* 我的消息：气泡 + token 粗算竖排，两行右对齐 */
+.pet-chat-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: ${px(SIZE.hairline)};
+  min-width: 0;
+}
+
+/* 气泡下方的 token 粗算：比时间还弱一级，只做参考不抢正文 */
+.pet-chat-tokens {
+  font: var(--dsw-font-xxxs-11);
+  color: var(--dsw-alias-label-tertiary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 .pet-chat-msg.is-me .pet-chat-bubble {
   background: var(--dsw-specific-bubble);
   color: var(--dsw-alias-label-primary);

@@ -82,10 +82,10 @@ export function consolePage(): string {
 </section>
 
 <div class="panelMask" id="pet-panel" hidden>
-<div class="panelDialog" role="dialog" aria-modal="true" aria-labelledby="pet-panel-title">
+<div class="panelDialog petPanelDialog" role="dialog" aria-modal="true" aria-labelledby="pet-panel-title">
+<div class="panelHead"><h2 class="cardTitle" id="pet-panel-title">宠物</h2><button type="button" class="panelClose" data-panel-close aria-label="关闭宠物配置"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
 <div class="panelBody">
 <div class="card">
-<div class="cardHead"><h2 class="cardTitle" id="pet-panel-title">宠物</h2><div class="cardActions"><button type="button" class="panelClose" data-panel-close aria-label="关闭宠物配置"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></div>
 <p class="cardHint">这里编辑的是默认条目的实例；改动在点保存后写盘。</p>
 <div class="petGrid">
 <div class="petAside">
@@ -144,10 +144,10 @@ export function consolePage(): string {
 </div>
 </div>
 </section>
+</div>
+</div>
+</div>
 <div class="petBottomActions"><span class="voiceStatus" id="pet-status" role="status" aria-live="polite"></span><div class="petPanelActs"><button type="button" class="btn ghost danger" id="pet-delete">删除</button><button type="button" class="btn primary" id="pet-save">保存</button></div></div>
-</div>
-</div>
-</div>
 </div>
 </div>
 </div>
@@ -5156,7 +5156,7 @@ html,body{overflow:hidden}
 .petPreviewCard img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px}
 .petPreviewCaption{font-size:12px;color:var(--label-tertiary)}
 .petPanels{display:flex;flex-direction:column;gap:12px;min-width:0}
-.petBottomActions{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding-top:2px}
+.petBottomActions{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding-top:2px}
 .petBottomActions .petPanelActs{margin-left:auto}
 /* 人设不参与左右分栏：它挂在 petGrid 的第二列，跨过预览栏的宽度占满整行 */
 .petPanel--wide{grid-column:1/-1}
@@ -5279,6 +5279,11 @@ html[data-theme=dark] .chatEntry:hover{background:rgba(10,132,255,.20)}
 .panelDialog{width:min(720px,100%);max-height:86vh;display:flex;flex-direction:column;overflow:hidden;background:var(--bg-card);border:1px solid var(--border);border-radius:20px;box-shadow:0 10px 40px rgba(0,0,0,.24)}
 .panelBody{flex:1 1 auto;min-height:0;overflow-y:auto;padding:20px 22px}
 .panelBody .card{margin-bottom:0;box-shadow:none;padding:0;overflow:visible;border:none}
+/* 宠物面板：标题与关闭常驻顶部、保存条常驻底部，只有中间面板内容滚动 */
+.petPanelDialog .panelHead{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 22px 14px;border-bottom:1px solid var(--border)}
+.petPanelDialog .panelBody{padding-top:14px;padding-bottom:0}
+.petPanelDialog .cardHint{margin:0 0 14px}
+.petPanelDialog .petBottomActions{flex:none;padding:12px 22px 18px;border-top:1px solid var(--border);background:var(--bg-card)}
 .panelClose{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:10px;border:1px solid var(--border);background:var(--bg-card);color:var(--label-secondary);cursor:pointer;padding:0;flex:none}
 .panelClose:hover{color:var(--primary);border-color:var(--primary)}
 @media (max-width:880px){.panelMask{padding:12px}.panelDialog{width:100%;max-height:100%;border-radius:16px}}

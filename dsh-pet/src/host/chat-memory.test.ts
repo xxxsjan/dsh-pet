@@ -126,16 +126,24 @@ describe('createChatMemory —— 图信息写入记忆文件', () => {
     }
   });
 
-  test('不带图的一轮：两条消息的字段集合与加字段前逐字节一致', async () => {
+  test('不带图的一轮：user 记下本次请求的 token 粗估，其余字段不凭空多出', async () => {
     const ws = tempWorkspace();
     try {
       const r = await createMemory('在的', ws).chatWithPet('main', '在吗');
       assert.equal(r.ok, true);
       const messages = readMessages(ws.userRoot);
       assert.equal(messages.length, 2);
-      for (const m of messages) {
-        assert.deepEqual(Object.keys(m).sort(), ['content', 'role', 'ts'], '不该出现 image / meme 字段');
-      }
+      assert.deepEqual(
+        Object.keys(messages[0] ?? {}).sort(),
+        ['content', 'reqTokens', 'role', 'ts'],
+        'user 消息应带本次请求的 token 粗估，且不出现 image / meme 字段',
+      );
+      assert.ok((messages[0]?.reqTokens ?? 0) > 0, '本次请求的 token 粗估应为正数');
+      assert.deepEqual(
+        Object.keys(messages[1] ?? {}).sort(),
+        ['content', 'role', 'ts'],
+        'assistant 消息不该出现 image / meme / reqTokens 字段',
+      );
     } finally {
       rmSync(ws.dir, { recursive: true, force: true });
     }

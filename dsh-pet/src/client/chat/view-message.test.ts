@@ -71,4 +71,44 @@ describe('messageNode', () => {
     const avatar = (node.props.children as unknown[])[0] as Node;
     assert.equal(avatar.tag, 'svg');
   });
+
+  test('用户消息的气泡下方显示本次请求的 token 粗算', () => {
+    const node = messageNode(h, {
+      message: { role: 'user', text: '在吗', ts: 1, reqTokens: 1204 },
+      isMe: true,
+      assetRoot: 'baimao',
+      avatarVersion: 3,
+      onOpenImage: () => {},
+    }) as unknown as Node;
+    const stack = (node.props.children as unknown[])[1] as Node;
+    assert.equal(stack.props.className, 'pet-chat-stack');
+    const [, tokens] = stack.props.children as [Node, Node];
+    assert.equal(tokens.props.className, 'pet-chat-tokens');
+    assert.equal(tokens.props.children, '本次请求 ≈1,204 tokens');
+  });
+
+  test('旧记录没有 reqTokens 时不显示 token 行', () => {
+    const node = messageNode(h, {
+      message: { role: 'user', text: '在吗', ts: 1 },
+      isMe: true,
+      assetRoot: 'baimao',
+      avatarVersion: 3,
+      onOpenImage: () => {},
+    }) as unknown as Node;
+    const stack = (node.props.children as unknown[])[1] as Node;
+    const [, tokens] = stack.props.children as [Node, Node];
+    assert.equal(tokens, null);
+  });
+
+  test('宠物消息不显示 token 行', () => {
+    const node = messageNode(h, {
+      message,
+      isMe: false,
+      assetRoot: 'baimao',
+      avatarVersion: 3,
+      onOpenImage: () => {},
+    }) as unknown as Node;
+    const bubble = (node.props.children as unknown[])[1] as Node;
+    assert.equal(bubble.props.className, 'pet-chat-bubble');
+  });
 });

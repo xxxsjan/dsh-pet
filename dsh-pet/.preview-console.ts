@@ -1,6 +1,7 @@
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import { consolePage, consoleScript, consoleStyle } from './src/standalone/console-page.ts';
+import { estimateInputTokens, MESSAGE_FRAMING_TOKENS } from './src/shared/token-estimate.ts';
 
 const DEFAULTS = {
   whisperPrompt: '你是小蓝，一只住在桌面上的蓝色小鱼宠物；说话简短、偶尔撒娇，不用敬语。',
@@ -82,7 +83,10 @@ let lastAiPut: Record<string, unknown> = {};
 let aiPutCount = 0;
 
 /** 对话（mock）：按宠物存历史，POST 后 600ms 追加一句假回复。 */
-const chatHistory: Record<string, Array<{ role: string; content: string; ts: number }>> = { p1: [], p2: [] };
+const chatHistory: Record<string, Array<{ role: string; content: string; ts: number; reqTokens?: number }>> = {
+  p1: [],
+  p2: [],
+};
 let chatSendCount = 0;
 
 /** 抖音弹幕（mock）：start 之后每 3 秒追加一条假弹幕，stop 停下。 */
@@ -611,7 +615,13 @@ const server = http.createServer(async (req, res) => {
     const now = Date.now();
     chatSendCount += 1;
     chatHistory[pet] = chatHistory[pet] ?? [];
-    chatHistory[pet].push({ role: 'user', content: text, ts: now });
+    // 与真实宿主同口径：整次请求 = 人设 + 历史正文 + 本轮正文 + 每条消息开销
+    const reqTokens =
+      estimateInputTokens(DEFAULTS.whisperPrompt) +
+      (chatHistory[pet] ?? []).reduce((sum, m) => sum + estimateInputTokens(m.content), 0) +
+      estimateInputTokens(text) +
+      (chatHistory[pet].length + 1) * MESSAGE_FRAMING_TOKENS;
+    chatHistory[pet].push({ role: 'user', content: text, ts: now, reqTokens });
     const reply = '（mock 回复）我听到你说：' + text;
     setTimeout(() => {
       chatHistory[pet].push({ role: 'assistant', content: reply, ts: now + 1 });
