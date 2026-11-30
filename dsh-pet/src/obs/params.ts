@@ -2,11 +2,13 @@
  * OBS 页面的显示选项：成品配置的默认值 + URL 参数临时覆盖。
  *
  * 覆盖只认 `pet` / `bubble` 的 `0|1` 与 0.2–3 的 `scale`，其余值忽略（OBS 地址栏手滑不该黑屏）。
+ * 朗读总开关与语速一并带出：气泡要按它们决定停留到这句念完，还是按默认时长。
  * 不读磁盘、不碰 DOM；宿主与页面共用同一份字段语义。
  * @module dsh-pet/src/obs/params
  */
+import { clampVoiceRate } from '../shared/voice-params.ts';
 
-/** 页面生效的显示选项。 */
+/** 页面生效的显示项与朗读口径。 */
 export interface ObsOptions {
   /** 是否绘制宠物本体；false 时舞台仍保留尺寸，只显示气泡。 */
   readonly showPet: boolean;
@@ -14,6 +16,10 @@ export interface ObsOptions {
   readonly showBubble: boolean;
   /** 宠物尺寸倍数；0.2–3。 */
   readonly scale: number;
+  /** 朗读总开关：关着时说话气泡按默认时长收起，不等朗读。 */
+  readonly voiceEnabled: boolean;
+  /** 朗读语速（0.5–2）：估算这句要念多久时用。 */
+  readonly voiceRate: number;
 }
 
 const SCALE_MIN = 0.2;
@@ -43,5 +49,7 @@ export function parseObsOptions(main: unknown, search: URLSearchParams): ObsOpti
     showPet: petParam === '0' ? false : petParam === '1' ? true : confShowPet,
     showBubble: bubbleParam === '0' ? false : bubbleParam === '1' ? true : confShowBubble,
     scale: Number.isFinite(scale) ? clampScale(scale) : Number.isFinite(confScale) ? clampScale(confScale) : 1,
+    voiceEnabled: conf.voiceEnabled === true,
+    voiceRate: clampVoiceRate(conf.voiceRate),
   };
 }

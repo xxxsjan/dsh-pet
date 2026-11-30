@@ -16,6 +16,7 @@ import assert from 'node:assert/strict';
 
 import {
   VOICE_SPEECH_MAX_CHARS,
+  estimateSpeechMs,
   getVoiceState,
   playSayVoice,
   setSurface,
@@ -207,6 +208,20 @@ describe('speechSlice —— 念的部分只取开头一段', () => {
   test('句读太靠前：宁可直接硬切，也不只念出半句', () => {
     const text = '。' + '啊'.repeat(VOICE_SPEECH_MAX_CHARS + 40);
     assert.equal(speechSlice(text).length, VOICE_SPEECH_MAX_CHARS);
+  });
+});
+
+describe('estimateSpeechMs —— 估算气泡要等多久', () => {
+  test('按截断后的正文与语速折算', () => {
+    assert.equal(estimateSpeechMs(''), 0);
+    assert.equal(estimateSpeechMs('一二三四'), 1_000, '4 字 ≈ 1 秒');
+    assert.equal(estimateSpeechMs('一二三四', 2), 500, '语速翻倍，时间减半');
+    assert.equal(estimateSpeechMs('一二三四', 0.5), 2_000, '语速减半，时间翻倍');
+  });
+
+  test('超长正文只按要念的那段算，不会无限拉长', () => {
+    const long = '啊'.repeat(VOICE_SPEECH_MAX_CHARS * 3);
+    assert.equal(estimateSpeechMs(long), estimateSpeechMs('啊'.repeat(VOICE_SPEECH_MAX_CHARS)));
   });
 });
 

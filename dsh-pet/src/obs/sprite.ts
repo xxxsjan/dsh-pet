@@ -9,6 +9,8 @@
 import { pickSlot, pick, pickCategoryAction, rollKind } from '../shared/pickers.ts';
 import { WORK_STATUS_INDEX, type WorkStatusSnapshot } from '../shared/work-status.ts';
 import { readSay, type StateLeaf } from '../shared/state.ts';
+import { BUBBLE_HOLD_MAX_MS, BUBBLE_HOLD_TAIL_MS } from '../shared/bubble-hold.ts';
+import { estimateSpeechMs } from '../shared/voice.ts';
 import { thumbExt } from '../client/pet/animation/media.ts';
 import type { Animations, EventSlot, Pet, Weights } from '../shared/types.ts';
 import { ObsBubble } from './bubble.ts';
@@ -16,6 +18,13 @@ import type { ObsOptions } from './params.ts';
 
 const FALLBACK_WEIGHTS: Weights = { idle: 10, turn: 5, move: 5 };
 const SAY_DEFAULT_MS = 10_000;
+/** 合成到第一段出声通常要等的时长（ms）：估算朗读之外先留出这段，避免气泡比声音先收。 */
+const SAY_START_ALLOWANCE_MS = 3_000;
+
+/** 这一句念完大概要挂多久：估算朗读 + 出声等待 + 收尾尾巴，封顶与桌面端一致。 */
+function voicedSayMs(text: string, rate: number): number {
+  return Math.min(estimateSpeechMs(text, rate) + SAY_START_ALLOWANCE_MS + BUBBLE_HOLD_TAIL_MS, BUBBLE_HOLD_MAX_MS);
+}
 
 /** OBS 页面的一只宠物。 */
 export class ObsSprite {
@@ -27,6 +36,8 @@ export class ObsSprite {
   readonly #animations: Animations;
   readonly #weights: Weights;
   readonly #fixed: boolean;
+  readonly #voiceEnabled: boolean;
+  readonly #voiceRate: number;
   readonly #bubble: ObsBubble;
   readonly #videoA: HTMLVideoElement;
   readonly #videoB: HTMLVideoElement;
@@ -54,6 +65,8 @@ export class ObsSprite {
     this.#animations = pet.animations;
     this.#weights = pet.animationWeights ?? FALLBACK_WEIGHTS;
     this.#fixed = pet.fixedEnabled === true;
+    this.#voiceEnabled = options.voiceEnabled;
+    this.#voiceRate = options.voiceRate;
 
     const width = Math.round(pet.size * options.scale);
     const height = Math.round((width * 9) / 16);
@@ -97,7 +110,10 @@ export class ObsSprite {
     if (!showBubble) return;
     const duration = said.duration ?? SAY_DEFAULT_MS;
     if (duration === 0) return; // 0 = 只播动画，不动当前气泡
-    this.#bubble.showSay(said.text, duration);
+    // 这一句会被朗读时（叶子点名了某一端且总开关开着），停留至少撑到估算的读完时间；
+    // 否则保持原时长：没开朗读就不改变现有体验。
+    const spoken = said.voiceTo !== undefined && this.#voiceEnabled;
+    this.#bubble.showSay(said.text, spoken ? Math.max(duration, voicedSayMs(said.text, this.#voiceRate)) : duration);
   }
 
   /** 处理一次 `pets.<id>.anim` 叶子：按名字点播一遍，按 facing 设置镜像。 */

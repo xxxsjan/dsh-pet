@@ -62,9 +62,9 @@ export type VoiceUtteranceEvent =
  * 自动播报最多念多少字。
  *
  * 气泡照旧显示全文，只有念的部分截断：一句 500 字能合成几分钟，那段时间气泡无事可做，
- * 用户还会被拖着听半分钟。60 字约 15 秒语音，与气泡的挂起上限配套。
+ * 用户还会被拖着听半分钟。120 字约 30 秒语音，与气泡的挂起上限配套。
  */
-export const VOICE_SPEECH_MAX_CHARS = 60;
+export const VOICE_SPEECH_MAX_CHARS = 120;
 
 /**
  * 客户端等合成结果的上限（ms）。
@@ -149,6 +149,24 @@ export function speechSlice(text: string): string {
   );
   // 句读太靠前就不值得截在那里：宁可硬切，也别只念出半句话。
   return cut >= VOICE_SPEECH_MAX_CHARS / 2 ? head.slice(0, cut + 1) : head;
+}
+
+/** 正常语速下每秒大约念几个字：120 字 ≈ 30 秒，与 {@link VOICE_SPEECH_MAX_CHARS} 的注释同口径。 */
+const SPEECH_CHARS_PER_SECOND = 4;
+
+/**
+ * 估算一句朗读需要多久（ms）。
+ *
+ * 只按截断后可念正文与语速折算，不含合成等待；气泡消费端用它把停留时长撑到声音之后。
+ *
+ * @param text - 气泡上的原文。
+ * @param rate - 绝对语速（0.5–2）；缺省或非法按原速。
+ * @returns 估算的朗读时长；正文为空时为 0。
+ */
+export function estimateSpeechMs(text: string, rate?: unknown): number {
+  const chars = speechSlice(text).length;
+  if (chars === 0) return 0;
+  return Math.round((chars / (SPEECH_CHARS_PER_SECOND * clampVoiceRate(rate))) * 1000);
 }
 
 /**
@@ -344,11 +362,7 @@ export function playSayVoice(
 }
 
 /** 把一句朗读的终态报给宿主；失败静默——宿主侧有超时兜底，报不上也不能拖垮渲染。 */
-function reportVoiceUtterance(
-  utteranceId: string,
-  status: 'ended' | 'skipped' | 'failed',
-  reason?: string,
-): void {
+function reportVoiceUtterance(utteranceId: string, status: 'ended' | 'skipped' | 'failed', reason?: string): void {
   void fetch(voiceBase + '/voice/utterance/' + encodeURIComponent(utteranceId) + '/report', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },

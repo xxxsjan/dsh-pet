@@ -10,9 +10,10 @@ import { parseObsOptions } from './params.ts';
 const parse = (main: unknown, query = '') => parseObsOptions(main, new URLSearchParams(query));
 
 describe('parseObsOptions —— OBS 页面显示选项', () => {
-  test('缺省：显示宠物与气泡、缩放 1', () => {
-    assert.deepEqual(parse(undefined), { showPet: true, showBubble: true, scale: 1 });
-    assert.deepEqual(parse({}), { showPet: true, showBubble: true, scale: 1 });
+  test('缺省：显示宠物与气泡、缩放 1、朗读关闭', () => {
+    const base = { showPet: true, showBubble: true, scale: 1, voiceEnabled: false, voiceRate: 1 };
+    assert.deepEqual(parse(undefined), base);
+    assert.deepEqual(parse({}), base);
   });
 
   test('配置值生效', () => {
@@ -20,6 +21,8 @@ describe('parseObsOptions —— OBS 页面显示选项', () => {
       showPet: false,
       showBubble: false,
       scale: 1.5,
+      voiceEnabled: false,
+      voiceRate: 1,
     });
   });
 
@@ -28,7 +31,18 @@ describe('parseObsOptions —— OBS 页面显示选项', () => {
       showPet: true,
       showBubble: true,
       scale: 0.8,
+      voiceEnabled: false,
+      voiceRate: 1,
     });
+  });
+
+  test('朗读开关与语速：只有严格 true 才算开启，语速夹到 0.5–2', () => {
+    const on = parse({ voiceEnabled: true, voiceRate: 1.6 });
+    assert.equal(on.voiceEnabled, true);
+    assert.equal(on.voiceRate, 1.6);
+    assert.equal(parse({ voiceEnabled: 1 }).voiceEnabled, false);
+    assert.equal(parse({ voiceRate: 9 }).voiceRate, 2);
+    assert.equal(parse({ voiceRate: 'abc' }).voiceRate, 1);
   });
 
   test('缩放夹在 0.2–3；非法参数回落配置', () => {
