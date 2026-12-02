@@ -353,7 +353,12 @@ export class AnimLoop {
       const cfg = readAllConfig(this.deps.configPaths);
       const found = findPetInstance(cfg, petId);
       if (!found) return null;
-      return found.conf as {
+      // fixedEnabled 是实例级字段（pets[] 每只一份），条目顶层 conf 里没有；
+      // 只在 conf 上读会恒为 undefined → 宿主自播链照旧掷到 move，桌面端走真实位移。
+      return {
+        ...found.conf,
+        fixedEnabled: found.pet.fixedEnabled,
+      } as {
         animations?: unknown;
         animationWeights?: unknown;
         fixedEnabled?: boolean;
