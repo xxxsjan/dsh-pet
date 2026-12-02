@@ -5,6 +5,8 @@
  * 会恒为 undefined → 掷骰仍抽 turn/move → 写移动动画名 → 桌面端走真实位移，
  * 表现为「设置页勾了固定不动，宠物还是跑着跑着跑到屏幕中间」。
  * 这里走完整 readAllConfig 管线 + Math.random 钉死，验证固定时永不写移动/转向动画。
+ * 另钉住 categories.actions 是字符串数组（见 shared/types.Category）：宿主曾按 {name} 对象读，
+ * 导致档内动作全被过滤、固定后只剩 idle 一段循环——正是「固定后没动作了」的根因。
  *
  * 跑法：node --experimental-strip-types --test src/host/anim-loop.test.ts
  */
@@ -50,18 +52,20 @@ const BASE = {
   animationWeights: { idle: 0, turn: 0, move: 100 },
 };
 
-/** 建一套 default=BASE、overlay 只覆盖实例固定开关的临时配置路径。 */
-function pathsWithFixed(fixedEnabled: boolean): ConfigPaths {
+/** 建一套临时配置路径；default 可覆盖 animations，overlay 只覆盖实例固定开关。 */
+function makePaths(fixedEnabled: boolean, baseExtra?: Record<string, unknown>): ConfigPaths {
   const dir = mkdtempSync(join(tmpdir(), 'blue-fish-animloop-test-'));
   const paths: ConfigPaths = {
     defaultFile: join(dir, 'default.jsonc'),
     userFile: join(dir, 'main-config.jsonc'),
     petDir: join(dir, 'pet'),
   };
-  writeFileSync(paths.defaultFile, JSON.stringify(BASE));
+  writeFileSync(paths.defaultFile, JSON.stringify({ ...BASE, ...baseExtra }));
   writeFileSync(paths.userFile, JSON.stringify({ pets: [{ ...BASE.pets[0], fixedEnabled }] }));
   return paths;
 }
+
+const pathsWithFixed = (fixedEnabled: boolean): ConfigPaths => makePaths(fixedEnabled);
 
 /** 建一个带内存 state 的调度器；日志收进数组便于断言无异常。 */
 function makeLoop(paths: ConfigPaths): { loop: AnimLoop; state: PollStateStore; warns: string[] } {
@@ -96,6 +100,29 @@ describe('AnimLoop —— fixedEnabled 实例级字段读取与掷骰门禁', ()
       } finally {
         Math.random = original;
       }
+    }
+  });
+
+  test('固定开启时，action 档从字符串分类里抽动作，而不是退回 idle', () => {
+    // 真实配置里 categories[].actions 是字符串数组（悠闲哼歌…），宿主曾按 {name} 读导致全过滤。
+    const withCats = makePaths(true, {
+      animations: {
+        ...BASE.animations,
+        categories: [{ id: '小动作', weight: 100, actions: ['悠闲哼歌', '伸懒腰'] }],
+      },
+    });
+    const { loop, state } = makeLoop(withCats);
+    const original = Math.random;
+    Math.random = () => 0.5; // fixed=true, move 权重归零 → action 档
+    try {
+      loop.start('main');
+      const anim = state.read().pets['main']?.anim?.data as { name?: string } | undefined;
+      assert.ok(
+        ['悠闲哼歌', '伸懒腰'].includes(anim?.name ?? ''),
+        '固定后应从字符串分类池抽动作，实际写：' + anim?.name,
+      );
+    } finally {
+      Math.random = original;
     }
   });
 

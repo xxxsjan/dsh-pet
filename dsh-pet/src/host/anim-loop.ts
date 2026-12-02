@@ -101,8 +101,7 @@ function pickCategoryAction(
     const fallback = pick(idle, current);
     return fallback !== null ? { name: fallback } : null;
   }
-  const actions = (chosen.actions as Array<{ name?: unknown }> | undefined) ?? [];
-  const names = actions.map((a) => (typeof a.name === 'string' ? a.name : '')).filter((n) => n !== '');
+  const names = (chosen.actions ?? []).filter((n): n is string => typeof n === 'string' && n !== '');
   const chosenName = pick(names, current);
   if (chosenName === null) {
     const fallback = pick(idle, current);
