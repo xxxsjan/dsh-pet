@@ -154,9 +154,9 @@ export function consolePage(): string {
 
 <div class="panelMask" id="global-panel" hidden>
 <div class="panelDialog" role="dialog" aria-modal="true" aria-labelledby="global-panel-title">
+<div class="cardHead"><h2 class="cardTitle" id="global-panel-title">全局开关</h2><div class="cardActions"><button type="button" class="panelClose" data-panel-close aria-label="关闭全局配置"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></div>
 <div class="panelBody">
 <div class="card">
-<div class="cardHead"><h2 class="cardTitle" id="global-panel-title">全局开关</h2><div class="cardActions"><button type="button" class="panelClose" data-panel-close aria-label="关闭全局配置"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></div>
 <p class="cardHint">对所有宠物生效；保存后立即写盘。</p>
 <div class="switchGrid">
 <div class="switchLine"><span>系统通知</span><button type="button" class="switch" data-switch="g-notify" aria-checked="false"></button></div>
@@ -167,34 +167,34 @@ export function consolePage(): string {
 <div class="switchLine"><span>系统托盘图标</span><button type="button" class="switch" data-switch="g-tray" aria-checked="false"></button></div>
 <div class="switchLine"><span>窗口模式</span><button type="button" class="switch" data-switch="g-obs" aria-checked="false"></button></div>
 </div>
+</div>
+</div>
 <div class="cardFoot"><button type="button" class="btn primary" id="global-save">保存</button><span class="voiceStatus" id="global-status" role="status" aria-live="polite"></span></div>
-</div>
-</div>
 </div>
 </div>
 
 <div class="panelMask" id="obs-panel" hidden>
 <div class="panelDialog" role="dialog" aria-modal="true" aria-labelledby="obs-panel-title">
+<div class="cardHead"><h2 class="cardTitle" id="obs-panel-title">OBS 地址</h2><div class="cardActions"><button type="button" class="panelClose" data-panel-close aria-label="关闭 OBS 配置"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></div>
 <div class="panelBody">
 <div class="card">
-<div class="cardHead"><h2 class="cardTitle" id="obs-panel-title">OBS 地址</h2><div class="cardActions"><button type="button" class="panelClose" data-panel-close aria-label="关闭 OBS 配置"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></div>
 <div class="switchGrid">
 <div class="switchLine"><span>显示宠物</span><button type="button" class="switch" data-switch="g-obs-pet" aria-checked="false"></button></div>
 <div class="switchLine"><span>显示气泡</span><button type="button" class="switch" data-switch="g-obs-bubble" aria-checked="false"></button></div>
 </div>
 <div class="fieldRow rangeField"><label class="fieldLabel" for="g-obs-scale">缩放 <output id="g-obs-scale-value" for="g-obs-scale">1.0</output></label><input class="fieldRange" id="g-obs-scale" type="range" min="0.2" max="3" step="0.1" value="1" aria-label="缩放（0.2–3）"><span class="fieldHint">0.2–3；只影响 OBS 直播源页面。</span></div>
 <div class="fieldRow"><label class="fieldLabel" for="g-obs-url">浏览器源地址</label><div class="obsUrlRow"><input class="fieldInput" id="g-obs-url" type="text" readonly><button type="button" class="secondaryBtn compact" id="g-obs-copy">复制</button><a class="obsPreviewLink" id="g-obs-preview" href="#" target="_blank" rel="noopener">在浏览器中预览 ›</a></div></div>
+</div>
+</div>
 <div class="cardFoot"><button type="button" class="btn primary" id="obs-save">保存</button><span class="voiceStatus" id="obs-status" role="status" aria-live="polite"></span></div>
-</div>
-</div>
 </div>
 </div>
 
 <div class="panelMask" id="font-panel" hidden>
 <div class="panelDialog" role="dialog" aria-modal="true" aria-labelledby="font-panel-title">
+<div class="cardHead"><h2 class="cardTitle" id="font-panel-title">字体</h2><div class="cardActions"><button type="button" class="panelClose" data-panel-close aria-label="关闭字体配置"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></div>
 <div class="panelBody">
 <div class="card">
-<div class="cardHead"><h2 class="cardTitle" id="font-panel-title">字体</h2><div class="cardActions"><button type="button" class="panelClose" data-panel-close aria-label="关闭字体配置"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></div>
 <p class="cardHint">气泡与悬浮提示用的字体；对话窗字号不受这里影响。</p>
 <div class="fields">
 <div class="fieldRow"><label class="fieldLabel" for="font-family">字体</label><select class="fieldInput" id="font-family">
@@ -211,17 +211,17 @@ export function consolePage(): string {
 <div class="switchGrid fieldGap">
 <div class="switchLine"><span>字号随宠物大小缩放</span><button type="button" class="switch" data-switch="font-follow" aria-checked="false"></button></div>
 </div>
+</div>
+</div>
 <div class="cardFoot"><button type="button" class="btn primary" id="font-save">保存</button><span class="voiceStatus" id="font-status" role="status" aria-live="polite"></span></div>
-</div>
-</div>
 </div>
 </div>
 
 <div class="panelMask" id="physics-panel" hidden>
 <div class="panelDialog" role="dialog" aria-modal="true" aria-labelledby="physics-panel-title">
+<div class="cardHead"><h2 class="cardTitle" id="physics-panel-title">物理</h2><div class="cardActions"><button type="button" class="panelClose" data-panel-close aria-label="关闭物理配置"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></div>
 <div class="panelBody">
 <div class="card">
-<div class="cardHead"><h2 class="cardTitle" id="physics-panel-title">物理</h2><div class="cardActions"><button type="button" class="panelClose" data-panel-close aria-label="关闭物理配置"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></div>
 <p class="cardHint">所有宠物共用；数值改动保存后生效。</p>
 <div class="fields">
 <div class="fieldRow"><label class="fieldLabel" for="ph-gravity">重力（px/s²）</label><input class="fieldInput" id="ph-gravity" type="number" min="0" max="10000" step="10"></div>
@@ -233,17 +233,17 @@ export function consolePage(): string {
 <div class="switchLine"><span>顶部反弹</span><button type="button" class="switch" data-switch="ph-ceiling" aria-checked="false"></button></div>
 <div class="switchLine"><span>宠物互相碰撞</span><button type="button" class="switch" data-switch="ph-collide" aria-checked="false"></button></div>
 </div>
+</div>
+</div>
 <div class="cardFoot"><button type="button" class="btn primary" id="physics-save">保存</button><span class="voiceStatus" id="physics-status" role="status" aria-live="polite"></span></div>
-</div>
-</div>
 </div>
 </div>
 
 <div class="panelMask" id="ai-panel" hidden>
 <div class="panelDialog" role="dialog" aria-modal="true" aria-labelledby="ai-panel-title">
+<div class="cardHead"><h2 class="cardTitle" id="ai-panel-title">模型</h2><div class="cardActions"><button type="button" class="panelClose" data-panel-close aria-label="关闭模型配置"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></div>
 <div class="panelBody">
 <div class="card">
-<div class="cardHead"><h2 class="cardTitle" id="ai-panel-title">模型</h2><div class="cardActions"><button type="button" class="panelClose" data-panel-close aria-label="关闭模型配置"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></div>
 <p class="cardHint">独立模式自己连服务商，不经过 DSH；所有配置只保存在当前机器。</p>
 <div class="fields">
 <div class="fieldRow"><label class="fieldLabel" for="ai-protocol">接口协议</label><select class="fieldInput" id="ai-protocol">
@@ -260,18 +260,18 @@ export function consolePage(): string {
 <option value="commandcode">commandcode</option>
 </select></div>
 </div>
+</div>
+</div>
 <div class="cardFoot"><button type="button" class="btn ghost" id="ai-test-btn">测试连接</button><button type="button" class="btn ghost" id="ai-balance-btn">查询余额</button><span class="voiceStatus" id="ai-result-status" role="status" aria-live="polite"></span></div>
 <div class="cardFoot"><button type="button" class="btn primary" id="ai-save">保存模型设置</button><span class="voiceStatus" id="ai-save-status" role="status" aria-live="polite"></span></div>
-</div>
-</div>
 </div>
 </div>
 
 <div class="panelMask" id="voice-panel" hidden>
 <div class="panelDialog" role="dialog" aria-modal="true" aria-labelledby="voice-panel-title">
+<div class="cardHead"><h2 class="cardTitle" id="voice-panel-title">语音</h2><button type="button" class="switch" data-switch="voice-enabled" aria-label="语音播报总开关" aria-checked="false"></button><div class="cardActions"><button type="button" class="panelClose" data-panel-close aria-label="关闭语音配置"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></div>
 <div class="panelBody">
 <div class="card voiceCard">
-<div class="cardHead"><h2 class="cardTitle" id="voice-panel-title">语音</h2><button type="button" class="switch" data-switch="voice-enabled" aria-label="语音播报总开关" aria-checked="false"></button><div class="cardActions"><button type="button" class="panelClose" data-panel-close aria-label="关闭语音配置"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></div>
 <div class="fields">
 <div class="fieldRow"><label class="fieldLabel" for="voice-provider">语音引擎</label><select class="fieldInput" id="voice-provider">
 <option value="edge">Edge（免费）</option>
@@ -322,29 +322,29 @@ export function consolePage(): string {
 </div>
 <div class="fieldRow wide previewRow"><button type="button" class="btn ghost" id="voice-preview-btn">试听</button><span class="voiceStatus" id="voice-preview-status" role="status" aria-live="polite"></span></div>
 </div>
+</div>
+</div>
 <div class="cardFoot"><button type="button" class="btn primary" id="voice-save">保存语音设置</button><span class="voiceStatus" id="voice-save-status" role="status" aria-live="polite"></span></div>
-</div>
-</div>
 </div>
 </div>
 
 <div class="panelMask" id="advanced-panel" hidden>
 <div class="panelDialog" role="dialog" aria-modal="true" aria-labelledby="advanced-panel-title">
+<div class="cardHead"><h2 class="cardTitle" id="advanced-panel-title">高级</h2><div class="cardActions"><button type="button" class="panelClose" data-panel-close aria-label="关闭高级配置"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></div>
 <div class="panelBody">
 <div class="card">
-<div class="cardHead"><h2 class="cardTitle" id="advanced-panel-title">高级</h2><div class="cardActions"><button type="button" class="panelClose" data-panel-close aria-label="关闭高级配置"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></div>
 <p class="cardHint">手改配置文件时可以从这里找到位置；「恢复默认」会用内置默认覆盖用户配置。</p>
 <div class="pathRows" id="advanced-paths"><span class="empty">正在读取落盘位置…</span></div>
+</div>
+</div>
 <div class="cardFoot"><button type="button" class="btn primary" id="advanced-sync">用内置默认覆盖用户配置</button><button type="button" class="btn ghost danger" id="advanced-restore">恢复默认</button><span class="voiceStatus" id="advanced-status" role="status" aria-live="polite"></span></div>
-</div>
-</div>
 </div>
 </div>
 <div class="panelMask" id="window-adjust-panel" hidden>
 <div class="panelDialog winAdjustDialog" role="dialog" aria-modal="true" aria-labelledby="window-adjust-panel-title">
+<div class="cardHead"><h2 class="cardTitle" id="window-adjust-panel-title">窗口调整</h2><div class="cardActions"><span class="winAdjustMode" id="win-adjust-mode">检测中…</span><button type="button" class="panelClose" data-panel-close aria-label="关闭窗口调整"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></div>
 <div class="panelBody">
 <div class="card">
-<div class="cardHead"><h2 class="cardTitle" id="window-adjust-panel-title">窗口调整</h2><div class="cardActions"><span class="winAdjustMode" id="win-adjust-mode">检测中…</span><button type="button" class="panelClose" data-panel-close aria-label="关闭窗口调整"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></div>
 <div class="winAdjustToolbar"><input class="fieldInput" id="win-adjust-search" type="search" placeholder="搜索窗口标题" autocomplete="off" spellcheck="false"><button type="button" class="btn ghost" id="win-adjust-refresh">刷新</button><span class="voiceStatus" id="win-adjust-status" role="status" aria-live="polite"></span></div>
 <div class="winAdjustGrid">
 <div class="winAdjustList" id="win-adjust-list" role="listbox" aria-label="系统窗口列表"><span class="empty">正在读取窗口…</span></div>
@@ -5501,6 +5501,11 @@ html[data-theme=dark] .chatEntry:hover{background:rgba(10,132,255,.20)}
 .petPanelDialog .panelBody{padding-top:14px;padding-bottom:0}
 .petPanelDialog .cardHint{margin:0 0 14px}
 .petPanelDialog .petBottomActions{flex:none;padding:12px 22px 18px;border-top:1px solid var(--border);background:var(--bg-card)}
+/* 其余设置面板：与宠物面板同口径——标题栏常驻顶部、保存条常驻底部，只有中间内容滚动 */
+.panelDialog > .cardHead{flex:none;margin:0;padding:20px 22px 14px;border-bottom:1px solid var(--border);background:var(--bg-card)}
+.panelDialog > .cardFoot{flex:none;margin:0;padding:12px 22px 18px;border-top:1px solid var(--border);background:var(--bg-card)}
+.panelDialog > .cardFoot + .cardFoot{border-top:0;padding-top:0}
+.panelDialog:not(.petPanelDialog) > .panelBody{padding-top:14px;padding-bottom:14px}
 .panelClose{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:10px;border:1px solid var(--border);background:var(--bg-card);color:var(--label-secondary);cursor:pointer;padding:0;flex:none}
 .panelClose:hover{color:var(--primary);border-color:var(--primary)}
 @media (max-width:880px){.panelMask{padding:12px}.panelDialog{width:100%;max-height:100%;border-radius:16px}}
