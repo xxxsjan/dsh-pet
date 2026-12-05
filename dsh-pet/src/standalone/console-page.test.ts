@@ -227,8 +227,8 @@ test('其余分区全部接真控件：宠物、全局、物理、字体、模�
   for (const key of switchKeys) {
     assert.match(consoleScript, new RegExp(`'${key}':`), `开关 ${key} 缺少点击映射，改动不会进入草稿`);
   }
-  // 右侧格区的恢复默认入口走同一重置端点
-  assert.match(html, /id="console-sync"/, '右侧格区应有恢复默认入口');
+  // 恢复默认入口已收进高级面板，设置格不再保留这个按钮
+  assert.doesNotMatch(html, /id="console-sync"/, '设置格不应再有恢复默认入口');
   assert.match(consoleScript, /api\('POST', '\/config'\)/, '重置走 POST /config（内置默认覆盖）');
 });
 
@@ -274,7 +274,7 @@ test('桌面式布局：左侧宠物头像区、右侧设置入口格，配置�
     /\.liveEntryGrid\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)\}/,
     '窄屏平台入口列应回落为一行四个',
   );
-  // 七个设置入口各自绑定一个面板
+  // 设置入口各自绑定一个面板
   const panels = [
     'pet-panel',
     'global-panel',
@@ -283,6 +283,7 @@ test('桌面式布局：左侧宠物头像区、右侧设置入口格，配置�
     'voice-panel',
     'ai-panel',
     'advanced-panel',
+    'window-adjust-panel',
   ];
   for (const p of panels) {
     assert.match(html, new RegExp(`data-panel="${p}"`), `设置入口应指向 ${p}`);
@@ -336,13 +337,13 @@ test('主题切换按钮可用：读写 /ui-theme、按磁盘值纠正、深色�
   );
 });
 
-test('板块与旧设置页对齐：宠物、全局开关、OBS 地址、字体、物理、模型、语音、高级', () => {
+test('板块与旧设置页对齐：宠物、全局开关、OBS 地址、字体、物理、模型、语音、高级、窗口调整', () => {
   const html = consolePage();
   const titles = [...html.matchAll(/class="cardTitle"[^>]*>([^<]+)</g)].map((m) => m[1]);
   assert.deepEqual(
     titles,
-    ['宠物', '全局开关', 'OBS 地址', '字体', '物理', '模型', '语音', '高级'],
-    '七个旧页板块保持原有顺序；OBS 地址是控制台独有的独立入口，紧跟全局开关',
+    ['宠物', '全局开关', 'OBS 地址', '字体', '物理', '模型', '语音', '高级', '窗口调整'],
+    '七个旧页板块保持原有顺序；OBS 地址与窗口调整是控制台独有的独立入口',
   );
   const obsSection = html.slice(
     html.indexOf('id="obs-panel-title">OBS 地址<'),
@@ -395,11 +396,13 @@ test('板块与旧设置页对齐：宠物、全局开关、OBS 地址、字体�
     html.indexOf('id="voice-panel-title">语音<'),
   );
   assert.ok(!modelSection.includes('g-chat-image'), '模型板块不应再放配图开关');
-  // 高级卡：落盘位置只读清单 + 覆盖按钮，与旧页 advancedCard 同源
+  // 高级卡：落盘位置只读清单 + 覆盖按钮 + 恢复默认按钮
   assert.match(html, /id="advanced-paths"/, '高级卡应有路径清单容器');
-  assert.match(html, /id="advanced-sync"/, '高级卡应有「用内置默认覆盖用户配置」按钮');
+  assert.match(html, /id="advanced-sync"[^>]*>用内置默认覆盖用户配置</, '高级卡应有「用内置默认覆盖用户配置」按钮');
+  assert.match(html, /id="advanced-restore"[^>]*>恢复默认</, '高级卡应有「恢复默认」按钮');
   assert.match(consoleScript, /\/config\/meta/, '路径清单应来自 GET /config/meta');
-  assert.match(consoleScript, /syncDefault\('advanced-status', 'advanced-sync'\)/, '高级卡按钮应复用同一重置动作');
+  assert.match(consoleScript, /syncDefault\('advanced-status', 'advanced-sync'\)/, '高级卡覆盖按钮应复用同一重置动作');
+  assert.match(consoleScript, /syncDefault\('advanced-status', 'advanced-restore'\)/, '高级卡恢复默认按钮也应复用同一重置动作');
   assert.match(consoleScript, /function renderAdvanced/, '脚本应渲染路径清单');
 });
 
@@ -643,16 +646,21 @@ test('统一直播间弹窗：控制台平台入口按平台打开、窗内不�
   assert.doesNotMatch(styles, /\.dmIcon/, '旧的白底抖音图标样式应移除');
 
   // 各平台原面板字段仍保留在配置区里；启动/停止改由底部统一按钮驱动，卡片里不再各放一套
-  const dmIds = ['dm-url', 'dm-cookie', 'dm-reply-chat', 'dm-thank-gift', 'dm-msg', 'dm-status', 'dm-feed'];
-  const xsIds = ['xs-reply-chat', 'xs-thank-gift', 'xs-msg', 'xs-status', 'xs-feed'];
-  const ksIds = ['ks-url', 'ks-cookie', 'ks-reply-chat', 'ks-thank-gift', 'ks-msg', 'ks-status', 'ks-feed'];
+  const dmIds = ['dm-url', 'dm-cookie', 'dm-msg', 'dm-status', 'dm-feed'];
+  const xsIds = ['xs-msg', 'xs-status', 'xs-feed'];
+  const ksIds = ['ks-url', 'ks-cookie', 'ks-msg', 'ks-status', 'ks-feed'];
   assert.match(html, /for="ks-cookie">Cookie <span class="dmLabelOpt">必填/, '快手 Cookie 应标记为必填');
   assert.match(
     consoleScript,
     /快手直连监听需要登录 Cookie，请在浏览器登录后复制完整 Cookie/,
     '快手无 Cookie 应在启动前给出明确提示',
   );
-  const blIds = ['bl-url', 'bl-cookie', 'bl-reply-chat', 'bl-thank-gift', 'bl-msg', 'bl-status', 'bl-feed'];
+  const blIds = ['bl-url', 'bl-cookie', 'bl-msg', 'bl-status', 'bl-feed'];
+  assert.match(html, /id="live-reply-chat"/, '应有全局回复弹幕开关');
+  assert.match(html, /id="live-thank-gift"/, '应有全局感谢礼物开关');
+  assert.doesNotMatch(html, /id="(?:dm|xs|ks|bl)-(?:reply-chat|thank-gift)"/, '不应保留平台各自的开关 DOM');
+  assert.match(consoleScript, /Promise\.all/, '切换全局开关时应同时下发四个平台');
+  assert.match(consoleScript, /blue_fish_live_switches_v1/, '全局开关应使用独立缓存');
   assert.equal(
     (html.match(/data-cookie-guide="(?:dm|ks|bl)"/g) || []).length,
     3,
@@ -689,7 +697,7 @@ test('统一直播间弹窗：控制台平台入口按平台打开、窗内不�
   for (const id of ['dm-toggle', 'xs-toggle', 'ks-toggle', 'bl-toggle']) {
     assert.doesNotMatch(html, new RegExp(`id="${id}"`), `平台卡片里不该再各自放一套按钮：${id}`);
   }
-  // 「跳转直播间」：抖音/快手/B站放在房间号标题行右侧
+  // 「跳转直播间」：抖音/快手/B站放在 Cookie 操作行，与「获取 Cookie」并排
   for (const id of ['dm-open-live', 'ks-open-live', 'bl-open-live']) {
     assert.match(html, new RegExp(`id="${id}"`), `应有「跳转直播间」动作：${id}`);
   }
@@ -698,9 +706,9 @@ test('统一直播间弹窗：控制台平台入口按平台打开、窗内不�
     assert.match(
       html,
       new RegExp(
-        `class="liveUrlLabelRow"><label[^>]*>[^<]+</label><button[^>]*class="liveOpenLiveText"[^>]*id="${p}-open-live"[^>]*>跳转直播间</button></div>`,
+        `class="dmCookieRow"[^>]*><button[^>]*class="liveOpenLiveText"[^>]*id="${p}-open-live"[^>]*>跳转直播间</button>`,
       ),
-      `「跳转直播间」应和房间号标题同一行右侧：${p}`,
+      `「跳转直播间」应和 Cookie 获取按钮同一行：${p}`,
     );
   }
   assert.match(styles, /\.liveOpenLiveText\{[^}]*background:none/, '跳转直播间应为纯文本样式');
@@ -748,14 +756,14 @@ test('统一直播间弹窗：控制台平台入口按平台打开、窗内不�
     '小红书动作行只有刷新状态',
   );
   assert.match(styles, /\.liveStatusRefresh\{[^}]*background:none/, '刷新状态应为纯文本样式');
-  // 底栏布局：左侧当前平台的回复/感谢开关，右侧按钮且「开始监听」在最右
+  // 底栏布局：左侧四个平台共用的回复/感谢开关，右侧按钮且「开始监听」在最右
   assert.match(
     html,
-    /class="liveFootLeft"[\s\S]*?data-foot-switches="dm"[\s\S]*?data-foot-switches="bl"[\s\S]*?class="liveFootRight"><button[^>]*id="live-start">开始监听</,
-    '底栏应为左开关右按钮，开始监听在最右',
+    /class="liveFootLeft"[\s\S]*?id="live-reply-chat"[\s\S]*?id="live-thank-gift"[\s\S]*?class="liveFootRight"><button[^>]*id="live-start">开始监听</,
+    '底栏应为左侧全局开关右按钮，开始监听在最右',
   );
   assert.doesNotMatch(html, /class="dmSwitches"/, '开关不应再留在配置卡里');
-  assert.match(script, /data-foot-switches="' \+ p/, '切平台应同步切换底栏开关组');
+  assert.doesNotMatch(script, /data-foot-switches=" \\+ p/, '切平台不应再切换平台各自的开关组');
   assert.match(
     html,
     /id="dm-url"[\s\S]*?placeholder="粘贴直播间链接，或直接填纯数字房间号"/,
@@ -846,7 +854,7 @@ test('统一直播间弹窗：控制台平台入口按平台打开、窗内不�
 
   // 缓存 key 与四组接口沿用旧页，四个平台各自的接线函数保留
   assert.match(script, /blue_fish_douyin_danmaku_form_v1/, '抖音表单缓存 key 应与旧页一致');
-  assert.match(script, /blue_fish_xhs_danmaku_form_v1/, '小红书表单缓存 key');
+  assert.doesNotMatch(script, /blue_fish_xhs_danmaku_form_v1/, '小红书不应保留已移除的表单缓存 key');
   assert.match(script, /blue_fish_ks_danmaku_form_v1/, '快手表单缓存 key');
   assert.match(script, /blue_fish_bili_danmaku_form_v1/, 'B站表单缓存 key');
   for (const [prefix, seg] of [
@@ -855,7 +863,7 @@ test('统一直播间弹窗：控制台平台入口按平台打开、窗内不�
     ['kuaishou', 'kuaishou'],
     ['bilibili', 'bilibili'],
   ]) {
-    for (const route of ['status', 'options', 'start', 'stop']) {
+    for (const route of ['status', 'start', 'stop']) {
       assert.match(script, new RegExp(`/danmaku/${seg}/${route}`), `${prefix} 应接入 ${route} 接口`);
     }
   }
@@ -1735,7 +1743,7 @@ test('抖音调试按钮：仅开发环境露出、点按显隐直播页，并�
   const script = consoleScript;
 
   assert.match(html, /id="dm-dev-open"[^>]*hidden/, '调试按钮默认隐藏');
-  assert.match(html, /id="dm-dev-open"[^>]*>显示直播窗口</, '调试按钮文案为「显示直播窗口」');
+  assert.match(html, /<div class="dmCookieRow">[\s\S]*?id="dm-dev-open"[^>]*>显示直播窗口<\/button>[\s\S]*?<\/div><\/div><textarea[^>]*id="dm-cookie"/, '调试按钮应放在抖音 Cookie 操作区');
   assert.match(script, /get\('dev'\) === '1'/, '开发标记从 query 读取');
   assert.match(script, /if \(DEV_MODE\) \{[\s\S]*?dm-dev-open[\s\S]*?hidden = false/, '只在开发环境露出');
   assert.match(

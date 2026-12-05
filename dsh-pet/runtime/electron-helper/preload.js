@@ -107,6 +107,34 @@ contextBridge.exposeInMainWorld('petBridge', {
   captureScreen() {
     return ipcRenderer.invoke('pet:capture-screen');
   },
+  // 窗口调整（仅控制台页）：枚举系统可见窗口，改客户区尺寸 / 居中 / 显隐标题栏。
+  // 主进程只接受控制台窗口的调用，宠物渲染端即使拿到桥也调不动。
+  winAdjust: {
+    isElevated() {
+      return ipcRenderer.invoke('win-adjust:elevated');
+    },
+    list() {
+      return ipcRenderer.invoke('win-adjust:list');
+    },
+    resize(hwnd, width, height) {
+      return ipcRenderer.invoke('win-adjust:resize', {
+        hwnd: String(hwnd == null ? '' : hwnd),
+        width: Number(width),
+        height: Number(height),
+      });
+    },
+    center(hwnd) {
+      return ipcRenderer.invoke('win-adjust:center', { hwnd: String(hwnd == null ? '' : hwnd) });
+    },
+    caption(hwnd, show, width, height) {
+      return ipcRenderer.invoke('win-adjust:caption', {
+        hwnd: String(hwnd == null ? '' : hwnd),
+        show: !!show,
+        width: Number(width),
+        height: Number(height),
+      });
+    },
+  },
   // 宠物间碰撞（跨窗 broker）：飞行方上报状态，主进程汇聚广播；被撞方收 pet:hit 后按新初速抛出。
   reportFlight(state) {
     ipcRenderer.send('pet:report-flight', state);

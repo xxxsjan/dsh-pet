@@ -3,6 +3,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { app, BrowserWindow, desktopCapturer, screen } = require('electron');
 const { decideWindowIgnore } = require('../pointer-target.js');
+const {
+  listWindows,
+  resizeWindow,
+  centerWindow,
+  hideWindowCaption,
+  showWindowCaption,
+  isElevated,
+} = require('./win-adjust.js');
 // 设置/控制台窗使用持久分区（persist: 前缀）：弹幕表单 Cookie、界面主题等写在 localStorage，
 // 不带 persist: 前缀会被当作内存会话，退出应用即清空，Cookie 下次打开回填不到。
 const SETTINGS_PARTITION = 'persist:blue-fish-settings';
@@ -718,6 +726,36 @@ function registerIpc({ ipcMain, petWindows, shell, openTarget, petRoute, dpi, he
     const { width, height } = thumbnail.getSize();
     const data = thumbnail.toJPEG(85).toString('base64');
     return { mediaType: 'image/jpeg', data, width, height, bytes: Math.floor((data.length * 3) / 4) };
+  });
+
+  // 「窗口调整」现属于控制台页工具：只接受控制台窗口的请求，宠物/小窗渲染端不开放跨进程改窗。
+  const fromConsole = (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    return !!win && !win.isDestroyed() && win === consoleWindow;
+  };
+  ipcMain.handle('win-adjust:elevated', async (event) => {
+    if (!fromConsole(event)) throw new Error('forbidden');
+    return isElevated();
+  });
+  ipcMain.handle('win-adjust:list', async (event) => {
+    if (!fromConsole(event)) throw new Error('forbidden');
+    return listWindows();
+  });
+  ipcMain.handle('win-adjust:resize', async (event, payload) => {
+    if (!fromConsole(event)) throw new Error('forbidden');
+    return resizeWindow(payload && payload.hwnd, payload && payload.width, payload && payload.height);
+  });
+  ipcMain.handle('win-adjust:center', async (event, payload) => {
+    if (!fromConsole(event)) throw new Error('forbidden');
+    await centerWindow(payload && payload.hwnd);
+    return { ok: true };
+  });
+  ipcMain.handle('win-adjust:caption', async (event, payload) => {
+    if (!fromConsole(event)) throw new Error('forbidden');
+    const width = payload && payload.width;
+    const height = payload && payload.height;
+    if (payload && payload.show) return showWindowCaption(payload.hwnd, width, height);
+    return hideWindowCaption(payload.hwnd, width, height);
   });
 }
 

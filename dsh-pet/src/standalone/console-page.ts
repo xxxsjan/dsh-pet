@@ -77,7 +77,7 @@ export function consolePage(): string {
 <button type="button" class="deskEntry" data-panel="voice-panel" title="语音"><span class="deskEntryIcon"><svg viewBox="0 0 16 16" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="4" height="7.5" rx="2"/><path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.5"/></svg></span><span class="deskEntryLabel">语音</span></button>
 <button type="button" class="deskEntry" data-panel="ai-panel" title="模型"><span class="deskEntryIcon"><svg viewBox="0 0 16 16" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="2"/><path d="M8 6.2v3.6M6.2 8h3.6M3.5 6H2m12 0h-1.5M3.5 10H2m12 0h-1.5M6 3.5V2m4 1.5V2M6 12.5V14m4-1.5V14"/></svg></span><span class="deskEntryLabel">模型</span></button>
 <button type="button" class="deskEntry" data-panel="advanced-panel" title="高级"><span class="deskEntryIcon"><svg viewBox="0 0 16 16" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 2.5h3l.7 2.4 2.2 1.2 2.3-.6 1.5 2.6-1.7 1.8 0 2.4 1.7 1.8-1.5 2.6-2.3-.6-2.2 1.2-.7 2.4h-3l-.7-2.4-2.2-1.2-2.3.6-1.5-2.6 1.7-1.8 0-2.4-1.7-1.8 1.5-2.6 2.3.6 2.2-1.2L6.5 2.5Z"/><circle cx="8" cy="8" r="1.8"/></svg></span><span class="deskEntryLabel">高级</span></button>
-<button type="button" class="deskEntry dangerEntry" id="console-sync" title="用内置默认恢复出厂配置"><span class="deskEntryIcon"><svg viewBox="0 0 16 16" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3a5 5 0 1 1-4.3 2.5"/><path d="M3 3v3h3"/></svg></span><span class="deskEntryLabel">恢复默认</span></button>
+<button type="button" class="deskEntry" data-panel="window-adjust-panel" title="窗口调整"><span class="deskEntryIcon"><svg viewBox="0 0 16 16" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.6"/><path d="M2 6h12"/><path d="M9.5 9.5h3.2v3.2"/><path d="M12.7 9.5 9.7 12.5"/></svg></span><span class="deskEntryLabel">窗口调整</span></button>
 </div>
 </section>
 
@@ -333,9 +333,34 @@ export function consolePage(): string {
 <div class="panelBody">
 <div class="card">
 <div class="cardHead"><h2 class="cardTitle" id="advanced-panel-title">高级</h2><div class="cardActions"><button type="button" class="panelClose" data-panel-close aria-label="关闭高级配置"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></div>
-<p class="cardHint">手改配置文件时可以从这里找到位置；「同步」会用内置默认覆盖用户配置。</p>
+<p class="cardHint">手改配置文件时可以从这里找到位置；「恢复默认」会用内置默认覆盖用户配置。</p>
 <div class="pathRows" id="advanced-paths"><span class="empty">正在读取落盘位置…</span></div>
-<div class="cardFoot"><button type="button" class="btn primary" id="advanced-sync">用内置默认覆盖用户配置</button><span class="voiceStatus" id="advanced-status" role="status" aria-live="polite"></span></div>
+<div class="cardFoot"><button type="button" class="btn primary" id="advanced-sync">用内置默认覆盖用户配置</button><button type="button" class="btn ghost danger" id="advanced-restore">恢复默认</button><span class="voiceStatus" id="advanced-status" role="status" aria-live="polite"></span></div>
+</div>
+</div>
+</div>
+</div>
+<div class="panelMask" id="window-adjust-panel" hidden>
+<div class="panelDialog winAdjustDialog" role="dialog" aria-modal="true" aria-labelledby="window-adjust-panel-title">
+<div class="panelBody">
+<div class="card">
+<div class="cardHead"><h2 class="cardTitle" id="window-adjust-panel-title">窗口调整</h2><div class="cardActions"><span class="winAdjustMode" id="win-adjust-mode">检测中…</span><button type="button" class="panelClose" data-panel-close aria-label="关闭窗口调整"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></div>
+<div class="winAdjustToolbar"><input class="fieldInput" id="win-adjust-search" type="search" placeholder="搜索窗口标题" autocomplete="off" spellcheck="false"><button type="button" class="btn ghost" id="win-adjust-refresh">刷新</button><span class="voiceStatus" id="win-adjust-status" role="status" aria-live="polite"></span></div>
+<div class="winAdjustGrid">
+<div class="winAdjustList" id="win-adjust-list" role="listbox" aria-label="系统窗口列表"><span class="empty">正在读取窗口…</span></div>
+<div class="winAdjustDetail">
+<div class="winAdjustEmpty" id="win-adjust-empty">选择左侧窗口开始调整</div>
+<div id="win-adjust-form" hidden>
+<div class="fieldRow"><span class="fieldLabel">当前窗口</span><span class="winAdjustTitle" id="win-adjust-title"></span></div>
+<div class="fields winAdjustFields">
+<div class="fieldRow"><label class="fieldLabel" for="win-adjust-width">宽度（客户区 px）</label><input class="fieldInput" id="win-adjust-width" type="number" min="50" max="10000" step="1"></div>
+<div class="fieldRow"><label class="fieldLabel" for="win-adjust-height">高度（客户区 px）</label><input class="fieldInput" id="win-adjust-height" type="number" min="50" max="10000" step="1"></div>
+</div>
+<div class="winAdjustPresets" role="group" aria-label="分辨率预设"><button type="button" class="btn ghost" data-win-preset="1280x720">720p</button><button type="button" class="btn ghost" data-win-preset="1920x1080">1080p</button><button type="button" class="btn ghost" data-win-preset="2560x1440">1440p</button></div>
+<div class="winAdjustActions"><button type="button" class="btn primary" id="win-adjust-apply">应用尺寸</button><button type="button" class="btn ghost" id="win-adjust-center">窗口居中</button><button type="button" class="btn ghost" id="win-adjust-caption">隐藏标题栏</button></div>
+</div>
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -357,8 +382,8 @@ export function consolePage(): string {
 <div class="livePlatform" data-platform="dm">
 <div class="liveConfigPanel" data-panel="dm">
 <div class="dmCard">
-<div class="dmField"><div class="liveUrlLabelRow"><label class="dmLabel" for="dm-url">直播间链接或房间号</label><button type="button" class="liveOpenLiveText" id="dm-open-live" title="用浏览器跳转直播间">跳转直播间</button></div><div class="liveUrlRow"><input class="fieldInput" id="dm-url" type="text" placeholder="粘贴直播间链接，或直接填纯数字房间号" autocomplete="off" spellcheck="false"></div><div class="liveIdHistory" id="dm-url-history" role="group" aria-label="最近使用的房间号"></div></div>
-<div class="dmField"><div class="dmCookieLabelRow"><label class="dmLabel" for="dm-cookie">Cookie <span class="dmLabelOpt">可选</span></label><div class="dmCookieRow"><button type="button" class="liveStatusRefresh" id="dm-check-cookie" title="校验 Cookie 有效性（进房接口回显登录态 + 游客占位判定）">检测 Cookie</button><button type="button" class="liveStatusRefresh dmCookieGuideBtn" data-cookie-guide="dm">获取 Cookie</button></div></div><textarea class="fieldInput area" id="dm-cookie" placeholder="不填将弹出窗口扫码登录；有登录 Cookie 可粘贴到这里" spellcheck="false"></textarea></div>
+<div class="dmField"><div class="liveUrlLabelRow"><label class="dmLabel" for="dm-url">直播间链接或房间号</label></div><div class="liveUrlRow"><input class="fieldInput" id="dm-url" type="text" placeholder="粘贴直播间链接，或直接填纯数字房间号" autocomplete="off" spellcheck="false"></div><div class="liveIdHistory" id="dm-url-history" role="group" aria-label="最近使用的房间号"></div></div>
+<div class="dmField"><div class="dmCookieLabelRow"><label class="dmLabel" for="dm-cookie">Cookie <span class="dmLabelOpt">可选</span></label><div class="dmCookieRow"><button type="button" class="liveOpenLiveText" id="dm-open-live" title="用浏览器跳转直播间">跳转直播间</button><button type="button" class="liveStatusRefresh" id="dm-check-cookie" title="校验 Cookie 有效性（进房接口回显登录态 + 游客占位判定）">检测 Cookie</button><button type="button" class="liveStatusRefresh dmCookieGuideBtn" data-cookie-guide="dm">获取 Cookie</button><button type="button" class="liveStatusRefresh" id="dm-dev-open" hidden>显示直播窗口</button></div></div><textarea class="fieldInput area" id="dm-cookie" placeholder="不填将弹出窗口扫码登录；有登录 Cookie 可粘贴到这里" spellcheck="false"></textarea></div>
 <p class="dmCookieNote">提示：该账号若已在其他直播间观看（如手机端），开始监听会将其从原直播间踢出。</p>
 <p class="status" id="dm-msg" role="status" aria-live="polite"></p>
 </div>
@@ -379,8 +404,8 @@ export function consolePage(): string {
 <div class="livePlatform" data-platform="ks">
 <div class="liveConfigPanel" data-panel="ks">
 <div class="dmCard">
-<div class="dmField"><div class="liveUrlLabelRow"><label class="dmLabel" for="ks-url">直播间链接或主播短链</label><button type="button" class="liveOpenLiveText" id="ks-open-live" title="用浏览器跳转直播间">跳转直播间</button></div><div class="liveUrlRow"><input class="fieldInput" id="ks-url" type="text" placeholder="粘贴直播间链接，或直接填主播短链 / 裸 id" autocomplete="off" spellcheck="false"></div><div class="liveIdHistory" id="ks-url-history" role="group" aria-label="最近使用的房间号"></div></div>
-<div class="dmField"><div class="dmCookieLabelRow"><label class="dmLabel" for="ks-cookie">Cookie <span class="dmLabelOpt">必填</span></label><div class="dmCookieRow"><button type="button" class="liveStatusRefresh dmCookieGuideBtn" data-cookie-guide="ks">获取 Cookie</button></div></div><textarea class="fieldInput area" id="ks-cookie" placeholder="请粘贴登录 Cookie（必须包含 userId + passToken/web_st/webday7_st）" spellcheck="false"></textarea></div>
+<div class="dmField"><div class="liveUrlLabelRow"><label class="dmLabel" for="ks-url">直播间链接或主播短链</label></div><div class="liveUrlRow"><input class="fieldInput" id="ks-url" type="text" placeholder="粘贴直播间链接，或直接填主播短链 / 裸 id" autocomplete="off" spellcheck="false"></div><div class="liveIdHistory" id="ks-url-history" role="group" aria-label="最近使用的房间号"></div></div>
+<div class="dmField"><div class="dmCookieLabelRow"><label class="dmLabel" for="ks-cookie">Cookie <span class="dmLabelOpt">必填</span></label><div class="dmCookieRow"><button type="button" class="liveOpenLiveText" id="ks-open-live" title="用浏览器跳转直播间">跳转直播间</button><button type="button" class="liveStatusRefresh dmCookieGuideBtn" data-cookie-guide="ks">获取 Cookie</button></div></div><textarea class="fieldInput area" id="ks-cookie" placeholder="请粘贴登录 Cookie（必须包含 userId + passToken/web_st/webday7_st）" spellcheck="false"></textarea></div>
 <p class="status" id="ks-msg" role="status" aria-live="polite"></p>
 </div>
 <div class="liveStatusRow" hidden><p class="liveStatus" id="ks-status">加载中…</p></div>
@@ -390,8 +415,8 @@ export function consolePage(): string {
 <div class="livePlatform" data-platform="bl">
 <div class="liveConfigPanel" data-panel="bl">
 <div class="dmCard">
-<div class="dmField"><div class="liveUrlLabelRow"><label class="dmLabel" for="bl-url">直播间链接或房间号</label><button type="button" class="liveOpenLiveText" id="bl-open-live" title="用浏览器跳转直播间">跳转直播间</button></div><div class="liveUrlRow"><input class="fieldInput" id="bl-url" type="text" placeholder="粘贴直播间链接，或直接填裸房间号" autocomplete="off" spellcheck="false"></div><div class="liveIdHistory" id="bl-url-history" role="group" aria-label="最近使用的房间号"></div></div>
-<div class="dmField"><div class="dmCookieLabelRow"><label class="dmLabel" for="bl-cookie">Cookie <span class="dmLabelOpt">可选</span></label><div class="dmCookieRow"><button type="button" class="liveStatusRefresh dmCookieGuideBtn" data-cookie-guide="bl">获取 Cookie</button></div></div><textarea class="fieldInput area" id="bl-cookie" placeholder="不填走访客匿名；登录可粘贴 SESSDATA，失效会自动回落访客" spellcheck="false"></textarea></div>
+<div class="dmField"><div class="liveUrlLabelRow"><label class="dmLabel" for="bl-url">直播间链接或房间号</label></div><div class="liveUrlRow"><input class="fieldInput" id="bl-url" type="text" placeholder="粘贴直播间链接，或直接填裸房间号" autocomplete="off" spellcheck="false"></div><div class="liveIdHistory" id="bl-url-history" role="group" aria-label="最近使用的房间号"></div></div>
+<div class="dmField"><div class="dmCookieLabelRow"><label class="dmLabel" for="bl-cookie">Cookie <span class="dmLabelOpt">可选</span></label><div class="dmCookieRow"><button type="button" class="liveOpenLiveText" id="bl-open-live" title="用浏览器跳转直播间">跳转直播间</button><button type="button" class="liveStatusRefresh dmCookieGuideBtn" data-cookie-guide="bl">获取 Cookie</button></div></div><textarea class="fieldInput area" id="bl-cookie" placeholder="不填走访客匿名；登录可粘贴 SESSDATA，失效会自动回落访客" spellcheck="false"></textarea></div>
 <p class="status" id="bl-msg" role="status" aria-live="polite"></p>
 </div>
 <div class="liveStatusRow" hidden><p class="liveStatus" id="bl-status">加载中…</p></div>
@@ -402,7 +427,7 @@ export function consolePage(): string {
 </div>
 </div>
 </div>
-<div class="liveFoot"><div class="liveFootLeft"><div class="liveFootSwitches is-active" data-foot-switches="dm"><label class="dmSwitch"><span>回复弹幕</span><input id="dm-reply-chat" type="checkbox"></label><label class="dmSwitch"><span>感谢礼物</span><input id="dm-thank-gift" type="checkbox"></label><button type="button" class="liveStatusRefresh" id="dm-dev-open" hidden>显示直播窗口</button></div><div class="liveFootSwitches" data-foot-switches="xs"><label class="dmSwitch"><span>回复弹幕</span><input id="xs-reply-chat" type="checkbox"></label><label class="dmSwitch"><span>感谢礼物</span><input id="xs-thank-gift" type="checkbox"></label></div><div class="liveFootSwitches" data-foot-switches="ks"><label class="dmSwitch"><span>回复弹幕</span><input id="ks-reply-chat" type="checkbox"></label><label class="dmSwitch"><span>感谢礼物</span><input id="ks-thank-gift" type="checkbox"></label></div><div class="liveFootSwitches" data-foot-switches="bl"><label class="dmSwitch"><span>回复弹幕</span><input id="bl-reply-chat" type="checkbox"></label><label class="dmSwitch"><span>感谢礼物</span><input id="bl-thank-gift" type="checkbox"></label></div></div><div class="liveFootRight"><button type="button" class="btn primary" id="live-start">开始监听</button></div></div>
+<div class="liveFoot"><div class="liveFootLeft"><div class="liveFootSwitches is-active"><label class="dmSwitch"><span>回复弹幕</span><input id="live-reply-chat" type="checkbox"></label><label class="dmSwitch"><span>感谢礼物</span><input id="live-thank-gift" type="checkbox"></label></div></div><div class="liveFootRight"><button type="button" class="btn primary" id="live-start">开始监听</button></div></div>
 <section class="liveMain">
 <div class="liveFeedPanel is-active" data-feed="dm">
 <div class="dmCard dmGiftCard">
@@ -612,6 +637,193 @@ export const consoleScript = `
           hideTimer = null;
         }, 200);
       }, 700);
+    });
+  }
+
+  // ---------- 窗口调整（只控制台页可用；无 Electron 桥的网页/预览环境直接跳过） ----------
+  function wireWindowAdjust() {
+    if (LIVE_MINI || LIVE_STANDALONE) return;
+    var bridge = window.petBridge;
+    var api = bridge && bridge.winAdjust;
+    var entry = document.querySelector('[data-panel="window-adjust-panel"]');
+    // 网页/预览环境没有 Electron 桥：直接藏掉入口，别留一个永远读不到窗口的空面板。
+    if (!api) {
+      if (entry) entry.setAttribute('hidden', '');
+      return;
+    }
+    var listEl = byId('win-adjust-list');
+    if (!entry || !listEl) return;
+    var statusEl = byId('win-adjust-status');
+    var modeEl = byId('win-adjust-mode');
+    var searchEl = byId('win-adjust-search');
+    var refreshBtn = byId('win-adjust-refresh');
+    var formEl = byId('win-adjust-form');
+    var emptyEl = byId('win-adjust-empty');
+    var titleEl = byId('win-adjust-title');
+    var widthEl = byId('win-adjust-width');
+    var heightEl = byId('win-adjust-height');
+    var captionBtn = byId('win-adjust-caption');
+    var windows = [];
+    var selected = null;
+    var loaded = false;
+
+    function setStatus(text, isError) {
+      if (!statusEl) return;
+      statusEl.textContent = text || '';
+      statusEl.classList.toggle('is-error', !!isError);
+    }
+
+    function renderList() {
+      var query = (searchEl && searchEl.value ? searchEl.value : '').toLowerCase();
+      var rows = windows.filter(function (item) {
+        return !query || item.title.toLowerCase().indexOf(query) >= 0;
+      });
+      listEl.textContent = '';
+      if (!rows.length) {
+        var empty = document.createElement('span');
+        empty.className = 'empty';
+        empty.textContent = windows.length ? '没有匹配的窗口' : '没有可调整的窗口';
+        listEl.appendChild(empty);
+        return;
+      }
+      rows.forEach(function (item) {
+        var row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'winAdjustItem' + (selected && selected.hwnd === item.hwnd ? ' is-active' : '');
+        row.setAttribute('role', 'option');
+        row.setAttribute('aria-selected', selected && selected.hwnd === item.hwnd ? 'true' : 'false');
+        var name = document.createElement('span');
+        name.className = 'winAdjustItemTitle';
+        name.textContent = item.title;
+        var meta = document.createElement('small');
+        meta.textContent = item.clientW + ' × ' + item.clientH
+          + (item.captionVisible ? ' · 有标题栏' : ' · 无标题栏')
+          + (item.minimized ? ' · 已最小化' : '');
+        row.appendChild(name);
+        row.appendChild(meta);
+        row.addEventListener('click', function () { selectWindow(item); });
+        listEl.appendChild(row);
+      });
+    }
+
+    function updateCaptionBtn() {
+      if (!captionBtn) return;
+      var hidden = !!(selected && selected.captionVisible === false);
+      captionBtn.textContent = hidden ? '恢复标题栏' : '隐藏标题栏';
+    }
+
+    function selectWindow(item, refresh) {
+      selected = item;
+      if (formEl) formEl.removeAttribute('hidden');
+      if (emptyEl) emptyEl.setAttribute('hidden', '');
+      if (titleEl) titleEl.textContent = item.title;
+      // 只有真正选中新窗口才填默认 1080p；列表刷新保留用户已填的目标尺寸。
+      if (!refresh) {
+        if (widthEl) widthEl.value = '1920';
+        if (heightEl) heightEl.value = '1080';
+      }
+      updateCaptionBtn();
+      renderList();
+      setStatus('');
+    }
+
+    function loadWindows(force) {
+      if (loaded && !force) return Promise.resolve();
+      setStatus('正在读取窗口…');
+      return api.list().then(function (rows) {
+        windows = Array.isArray(rows) ? rows : [];
+        loaded = true;
+        if (selected) {
+          var again = null;
+          for (var i = 0; i < windows.length; i++) {
+            if (windows[i].hwnd === selected.hwnd) { again = windows[i]; break; }
+          }
+          selected = again;
+        }
+        if (selected) selectWindow(selected, true);
+        else {
+          if (formEl) formEl.setAttribute('hidden', '');
+          if (emptyEl) emptyEl.removeAttribute('hidden');
+        }
+        renderList();
+        setStatus('共 ' + windows.length + ' 个窗口');
+      }).catch(function (error) {
+        loaded = false;
+        setStatus((error && error.message) || String(error), true);
+      });
+    }
+
+    function applySize() {
+      if (!selected) return;
+      var targetW = Number(widthEl.value);
+      var targetH = Number(heightEl.value);
+      setStatus('正在调整…');
+      api.resize(selected.hwnd, targetW, targetH).then(function (result) {
+        selected.clientW = result.clientW;
+        selected.clientH = result.clientH;
+        if (widthEl) widthEl.value = String(result.clientW);
+        if (heightEl) heightEl.value = String(result.clientH);
+        renderList();
+        setStatus('目标 ' + targetW + ' × ' + targetH + ' → 实际 ' + result.clientW + ' × ' + result.clientH);
+      }).catch(function (error) {
+        setStatus((error && error.message) || String(error), true);
+      });
+    }
+
+    function centerSelected() {
+      if (!selected) return;
+      setStatus('正在居中…');
+      api.center(selected.hwnd).then(function () {
+        setStatus('已居中');
+      }).catch(function (error) {
+        setStatus((error && error.message) || String(error), true);
+      });
+    }
+
+    function toggleCaption() {
+      if (!selected) return;
+      var next = selected.captionVisible !== false; // true = 本次要隐藏
+      var targetW = Number(widthEl.value);
+      var targetH = Number(heightEl.value);
+      setStatus(next ? '正在隐藏标题栏…' : '正在恢复标题栏…');
+      api.caption(selected.hwnd, !next, targetW, targetH).then(function (info) {
+        if (info && typeof info.captionVisible === 'boolean') selected.captionVisible = info.captionVisible;
+        updateCaptionBtn();
+        if (info && info.clientW) {
+          selected.clientW = info.clientW;
+          selected.clientH = info.clientH;
+          if (widthEl) widthEl.value = String(info.clientW);
+          if (heightEl) heightEl.value = String(info.clientH);
+          renderList();
+        }
+        setStatus(next ? '已隐藏标题栏' : '已恢复标题栏');
+        return loadWindows(true);
+      }).catch(function (error) {
+        setStatus((error && error.message) || String(error), true);
+      });
+    }
+
+    if (modeEl && typeof api.isElevated === 'function') {
+      api.isElevated().then(function (admin) {
+        modeEl.textContent = admin ? '管理员模式' : '普通模式';
+        modeEl.className = 'winAdjustMode ' + (admin ? 'is-admin' : 'is-normal');
+      }).catch(function () {
+        modeEl.textContent = '未知';
+      });
+    }
+    entry.addEventListener('click', function () { void loadWindows(false); });
+    if (refreshBtn) refreshBtn.addEventListener('click', function () { void loadWindows(true); });
+    if (searchEl) searchEl.addEventListener('input', renderList);
+    if (byId('win-adjust-apply')) byId('win-adjust-apply').addEventListener('click', applySize);
+    if (byId('win-adjust-center')) byId('win-adjust-center').addEventListener('click', centerSelected);
+    if (captionBtn) captionBtn.addEventListener('click', toggleCaption);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-win-preset]'), function (btn) {
+      btn.addEventListener('click', function () {
+        var parts = String(btn.getAttribute('data-win-preset') || '').split('x');
+        if (parts.length !== 2) return;
+        if (widthEl) widthEl.value = parts[0];
+        if (heightEl) heightEl.value = parts[1];
+      });
     });
   }
 
@@ -1070,17 +1282,61 @@ export const consoleScript = `
     var node = byId(id);
     if (node) node.checked = !!value;
   }
+  /** 四个平台共用的「回复弹幕 / 感谢礼物」开关：全局同一份状态与缓存。 */
+  var LIVE_SWITCH_CACHE_KEY = 'blue_fish_live_switches_v1';
+  function liveSwitchState() {
+    return {
+      replyChat: dmChecked('live-reply-chat'),
+      thankGift: dmChecked('live-thank-gift'),
+    };
+  }
+  function liveLoadSwitches() {
+    try {
+      var raw = localStorage.getItem(LIVE_SWITCH_CACHE_KEY);
+      if (!raw) return;
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return;
+      if (typeof parsed.replyChat === 'boolean') dmSetChecked('live-reply-chat', parsed.replyChat);
+      if (typeof parsed.thankGift === 'boolean') dmSetChecked('live-thank-gift', parsed.thankGift);
+    } catch (_) { /* 缓存坏了就当没勾过 */ }
+  }
+  function liveSaveSwitches() {
+    try {
+      localStorage.setItem(LIVE_SWITCH_CACHE_KEY, JSON.stringify(liveSwitchState()));
+    } catch (_) { /* 隐私模式写不进去也不影响使用 */ }
+  }
+  /** 开关全局生效：一次切换同时下发给四个平台，保证正在监听的那个也立即应用。 */
+  function livePushSwitchOptions() {
+    liveSaveSwitches();
+    var state = liveSwitchState();
+    return Promise.all(['douyin', 'xiaohongshu', 'kuaishou', 'bilibili'].map(function (platform) {
+      return api('POST', '/danmaku/' + platform + '/options', state).then(function (data) {
+        if (!data || data.ok === false) throw new Error((data && (data.message || data.error)) || '更新开关失败');
+      });
+    })).catch(function (error) {
+      showToast((error && error.message) || '更新开关失败', 'error');
+    });
+  }
+  function wireLiveSwitches() {
+    liveLoadSwitches();
+    ['live-reply-chat', 'live-thank-gift'].forEach(function (id) {
+      var node = byId(id);
+      if (!node) return;
+      node.addEventListener('change', function () { void livePushSwitchOptions(); });
+    });
+  }
   function dmFormatTime(at) {
     var date = new Date(Number(at) || 0);
     if (!Number.isFinite(date.getTime()) || date.getTime() <= 0) return '';
     return date.toLocaleTimeString('zh-CN', { hour12: false });
   }
   function dmFormState() {
+    var switches = liveSwitchState();
     return {
       url: dmInputValue('dm-url').trim(),
       cookie: dmInputValue('dm-cookie').trim(),
-      replyChat: dmChecked('dm-reply-chat'),
-      thankGift: dmChecked('dm-thank-gift'),
+      replyChat: switches.replyChat,
+      thankGift: switches.thankGift,
       // 调试按钮是即点即用；启动时按“当前是否开着直播页”决定要不要保持可见。
       debugVisible: DEV_MODE && dmDevWindowVisible,
     };
@@ -1095,14 +1351,14 @@ export const consoleScript = `
       var cookieInput = byId('dm-cookie');
       if (urlInput && typeof parsed.url === 'string' && parsed.url.trim()) urlInput.value = parsed.url.trim();
       if (cookieInput && typeof parsed.cookie === 'string' && parsed.cookie.trim()) cookieInput.value = parsed.cookie.trim();
-      if (typeof parsed.replyChat === 'boolean') dmSetChecked('dm-reply-chat', parsed.replyChat);
-      if (typeof parsed.thankGift === 'boolean') dmSetChecked('dm-thank-gift', parsed.thankGift);
     } catch (_) { /* 缓存坏了就当没填过 */ }
   }
   function dmSaveCache() {
     try {
-      var form = dmFormState();
-      localStorage.setItem(DM_CACHE_KEY, JSON.stringify(form));
+      localStorage.setItem(DM_CACHE_KEY, JSON.stringify({
+        url: dmInputValue('dm-url').trim(),
+        cookie: dmInputValue('dm-cookie').trim(),
+      }));
     } catch (_) { /* 隐私模式写不进去也不影响使用 */ }
   }
   function liveFeedFingerprint(list) {
@@ -1329,8 +1585,8 @@ export const consoleScript = `
     dmRenderFeed(status.recent);
     // 未监听时保留本地勾选，避免 status 的默认 false 冲掉表单。
     if (syncToggles || dmListening) {
-      if (typeof status.replyChat === 'boolean') dmSetChecked('dm-reply-chat', status.replyChat);
-      if (typeof status.thankGift === 'boolean') dmSetChecked('dm-thank-gift', status.thankGift);
+      if (typeof status.replyChat === 'boolean') dmSetChecked('live-reply-chat', status.replyChat);
+      if (typeof status.thankGift === 'boolean') dmSetChecked('live-thank-gift', status.thankGift);
     }
     if (DEV_MODE && typeof status.cdpVisible === 'boolean') {
       dmDevWindowVisible = status.cdpVisible;
@@ -1365,16 +1621,6 @@ export const consoleScript = `
     } finally {
       if (button) { button.disabled = false; button.textContent = origText || '检测 Cookie'; }
     }
-  }
-  async function dmPushOptions() {
-    dmSaveCache();
-    var data = await api('POST', '/danmaku/douyin/options', {
-      replyChat: dmChecked('dm-reply-chat'),
-      thankGift: dmChecked('dm-thank-gift'),
-    });
-    if (!data || data.ok === false) throw new Error((data && (data.message || data.error)) || '更新开关失败');
-    dmRenderStatus(data, true);
-    return data;
   }
   async function dmStart() {
     dmClearFeedQueue();
@@ -1457,16 +1703,6 @@ export const consoleScript = `
       node.addEventListener('change', dmSaveCache);
       node.addEventListener('blur', dmSaveCache);
     });
-    ['dm-reply-chat', 'dm-thank-gift'].forEach(function (id) {
-      var node = byId(id);
-      if (!node) return;
-      node.addEventListener('change', function () {
-        dmSaveCache();
-        void dmPushOptions().catch(function (error) {
-          setStatus(byId('dm-msg'), (error && error.message) || String(error), 'error');
-        });
-      });
-    });
     // 调试按钮只在开发环境露出：点按显示内嵌直播窗口（不重连）；窗口由用户自己关掉即视为隐藏。
     // 下次「开始监听」按当前是否开着页面决定是否保持可见。
     if (DEV_MODE) {
@@ -1540,7 +1776,6 @@ export const consoleScript = `
   }
 
   /** 小红书中控台弹幕弹窗：内嵌中控台扫码登录后 CDP 旁听自己这场直播。 */
-  var XS_CACHE_KEY = 'blue_fish_xhs_danmaku_form_v1';
   var XS_POLL_MS = 3000;
   var xsListening = false;
   var xsSessionStartedAt = 0;
@@ -1572,25 +1807,7 @@ export const consoleScript = `
     return date.toLocaleTimeString('zh-CN', { hour12: false });
   }
   function xsFormState() {
-    return {
-      replyChat: xsChecked('xs-reply-chat'),
-      thankGift: xsChecked('xs-thank-gift'),
-    };
-  }
-  function xsLoadCache() {
-    try {
-      var raw = localStorage.getItem(XS_CACHE_KEY);
-      if (!raw) return;
-      var parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== 'object') return;
-      if (typeof parsed.replyChat === 'boolean') xsSetChecked('xs-reply-chat', parsed.replyChat);
-      if (typeof parsed.thankGift === 'boolean') xsSetChecked('xs-thank-gift', parsed.thankGift);
-    } catch (_) { /* 缓存坏了就当没填过 */ }
-  }
-  function xsSaveCache() {
-    try {
-      localStorage.setItem(XS_CACHE_KEY, JSON.stringify(xsFormState()));
-    } catch (_) { /* 隐私模式写不进去也不影响使用 */ }
+    return liveSwitchState();
   }
   function xsSyncToggle() {
     var button = byId('xs-toggle');
@@ -1794,8 +2011,6 @@ export const consoleScript = `
     }
     xsRenderFeed(status.recent);
     if (syncToggles || xsListening) {
-      if (typeof status.replyChat === 'boolean') xsSetChecked('xs-reply-chat', status.replyChat);
-      if (typeof status.thankGift === 'boolean') xsSetChecked('xs-thank-gift', status.thankGift);
     }
   }
   async function xsRefresh() {
@@ -1804,24 +2019,12 @@ export const consoleScript = `
     xsRenderStatus(data, false);
     return data;
   }
-  async function xsPushOptions() {
-    xsSaveCache();
-    var data = await api('POST', '/danmaku/xiaohongshu/options', {
-      replyChat: xsChecked('xs-reply-chat'),
-      thankGift: xsChecked('xs-thank-gift'),
-    });
-    if (!data || data.ok === false) throw new Error((data && (data.message || data.error)) || '更新开关失败');
-    xsRenderStatus(data, true);
-    return data;
-  }
   async function xsStart() {
     var button = byId('xs-toggle');
     if (button) button.disabled = true;
-    xsSaveCache();
     try {
       var data = await api('POST', '/danmaku/xiaohongshu/start', xsFormState(), 12000);
       if (!data || data.ok === false) throw new Error((data && (data.message || data.error)) || '启动失败');
-      xsSaveCache();
       xsRenderStatus(data, true);
       setStatus(byId('xs-msg'), '');
       showToast('已开始监听', 'ok');
@@ -1863,7 +2066,6 @@ export const consoleScript = `
   }
   /** 小红书表单缓存、开关与 3s 轮询接线（轮询只在统一直播间弹窗打开且选中小红书时发请求）。 */
   function wireXhsDialog() {
-    xsLoadCache();
     xsSyncToggle();
 
     var feedBox = byId('xs-feed');
@@ -1878,16 +2080,6 @@ export const consoleScript = `
         xsGiftStickBottom = giftBox.scrollHeight - giftBox.scrollTop - giftBox.clientHeight < 48;
       });
     }
-    ['xs-reply-chat', 'xs-thank-gift'].forEach(function (id) {
-      var node = byId(id);
-      if (!node) return;
-      node.addEventListener('change', function () {
-        xsSaveCache();
-        void xsPushOptions().catch(function (error) {
-          setStatus(byId('xs-msg'), (error && error.message) || String(error), 'error');
-        });
-      });
-    });
     var toggleBtn = byId('xs-toggle');
     if (toggleBtn) {
       toggleBtn.addEventListener('click', function () {
@@ -1989,11 +2181,12 @@ export const consoleScript = `
     return date.toLocaleTimeString('zh-CN', { hour12: false });
   }
   function ksFormState() {
+    var switches = liveSwitchState();
     return {
       url: ksInputValue('ks-url').trim(),
       cookie: ksInputValue('ks-cookie').trim(),
-      replyChat: ksChecked('ks-reply-chat'),
-      thankGift: ksChecked('ks-thank-gift'),
+      replyChat: switches.replyChat,
+      thankGift: switches.thankGift,
     };
   }
   function ksLoadCache() {
@@ -2006,13 +2199,14 @@ export const consoleScript = `
       if (urlInput && typeof parsed.url === 'string' && parsed.url.trim()) urlInput.value = parsed.url.trim();
       var cookieInput = byId('ks-cookie');
       if (cookieInput && typeof parsed.cookie === 'string' && parsed.cookie.trim()) cookieInput.value = parsed.cookie.trim();
-      if (typeof parsed.replyChat === 'boolean') ksSetChecked('ks-reply-chat', parsed.replyChat);
-      if (typeof parsed.thankGift === 'boolean') ksSetChecked('ks-thank-gift', parsed.thankGift);
     } catch (_) { /* 缓存坏了就当没填过 */ }
   }
   function ksSaveCache() {
     try {
-      localStorage.setItem(KS_CACHE_KEY, JSON.stringify(ksFormState()));
+      localStorage.setItem(KS_CACHE_KEY, JSON.stringify({
+        url: ksInputValue('ks-url').trim(),
+        cookie: ksInputValue('ks-cookie').trim(),
+      }));
     } catch (_) { /* 隐私模式写不进去也不影响使用 */ }
   }
   function ksSyncToggle() {
@@ -2184,24 +2378,12 @@ export const consoleScript = `
     }
     ksRenderFeed(status.recent);
     if (syncToggles || ksListening) {
-      if (typeof status.replyChat === 'boolean') ksSetChecked('ks-reply-chat', status.replyChat);
-      if (typeof status.thankGift === 'boolean') ksSetChecked('ks-thank-gift', status.thankGift);
     }
   }
   async function ksRefresh() {
     var data = await api('GET', '/danmaku/kuaishou/status');
     if (!data || data.ok === false) throw new Error((data && (data.message || data.error)) || '读取状态失败');
     ksRenderStatus(data, false);
-    return data;
-  }
-  async function ksPushOptions() {
-    ksSaveCache();
-    var data = await api('POST', '/danmaku/kuaishou/options', {
-      replyChat: ksChecked('ks-reply-chat'),
-      thankGift: ksChecked('ks-thank-gift'),
-    });
-    if (!data || data.ok === false) throw new Error((data && (data.message || data.error)) || '更新开关失败');
-    ksRenderStatus(data, true);
     return data;
   }
   async function ksStart() {
@@ -2291,16 +2473,6 @@ export const consoleScript = `
       cookieNode.addEventListener('change', ksSaveCache);
       cookieNode.addEventListener('blur', ksSaveCache);
     }
-    ['ks-reply-chat', 'ks-thank-gift'].forEach(function (id) {
-      var node = byId(id);
-      if (!node) return;
-      node.addEventListener('change', function () {
-        ksSaveCache();
-        void ksPushOptions().catch(function (error) {
-          setStatus(byId('ks-msg'), (error && error.message) || String(error), 'error');
-        });
-      });
-    });
     var toggleBtn = byId('ks-toggle');
     if (toggleBtn) {
       toggleBtn.addEventListener('click', function () {
@@ -2358,11 +2530,12 @@ export const consoleScript = `
     return date.toLocaleTimeString('zh-CN', { hour12: false });
   }
   function blFormState() {
+    var switches = liveSwitchState();
     return {
       url: blInputValue('bl-url').trim(),
       cookie: blInputValue('bl-cookie').trim(),
-      replyChat: blChecked('bl-reply-chat'),
-      thankGift: blChecked('bl-thank-gift'),
+      replyChat: switches.replyChat,
+      thankGift: switches.thankGift,
     };
   }
   function blLoadCache() {
@@ -2375,13 +2548,14 @@ export const consoleScript = `
       if (urlInput && typeof parsed.url === 'string' && parsed.url.trim()) urlInput.value = parsed.url.trim();
       var cookieInput = byId('bl-cookie');
       if (cookieInput && typeof parsed.cookie === 'string' && parsed.cookie.trim()) cookieInput.value = parsed.cookie.trim();
-      if (typeof parsed.replyChat === 'boolean') blSetChecked('bl-reply-chat', parsed.replyChat);
-      if (typeof parsed.thankGift === 'boolean') blSetChecked('bl-thank-gift', parsed.thankGift);
     } catch (_) { /* 缓存坏了就当没填过 */ }
   }
   function blSaveCache() {
     try {
-      localStorage.setItem(BL_CACHE_KEY, JSON.stringify(blFormState()));
+      localStorage.setItem(BL_CACHE_KEY, JSON.stringify({
+        url: blInputValue('bl-url').trim(),
+        cookie: blInputValue('bl-cookie').trim(),
+      }));
     } catch (_) { /* 隐私模式写不进去也不影响使用 */ }
   }
   function blSyncToggle() {
@@ -2551,8 +2725,6 @@ export const consoleScript = `
     }
     blRenderFeed(status.recent);
     if (syncToggles || blListening) {
-      if (typeof status.replyChat === 'boolean') blSetChecked('bl-reply-chat', status.replyChat);
-      if (typeof status.thankGift === 'boolean') blSetChecked('bl-thank-gift', status.thankGift);
     }
   }
   async function blRefresh() {
@@ -2630,16 +2802,6 @@ export const consoleScript = `
       if (!refresher) return Promise.resolve(null);
       return refresher().catch(function () { return null; });
     })).then(renderLiveMonitorCard);
-  }
-  async function blPushOptions() {
-    blSaveCache();
-    var data = await api('POST', '/danmaku/bilibili/options', {
-      replyChat: blChecked('bl-reply-chat'),
-      thankGift: blChecked('bl-thank-gift'),
-    });
-    if (!data || data.ok === false) throw new Error((data && (data.message || data.error)) || '更新开关失败');
-    blRenderStatus(data, true);
-    return data;
   }
   async function blStart() {
     var button = byId('bl-toggle');
@@ -2949,16 +3111,6 @@ export const consoleScript = `
       cookieNode.addEventListener('change', blSaveCache);
       cookieNode.addEventListener('blur', blSaveCache);
     }
-    ['bl-reply-chat', 'bl-thank-gift'].forEach(function (id) {
-      var node = byId(id);
-      if (!node) return;
-      node.addEventListener('change', function () {
-        blSaveCache();
-        void blPushOptions().catch(function (error) {
-          setStatus(byId('bl-msg'), (error && error.message) || String(error), 'error');
-        });
-      });
-    });
     var toggleBtn = byId('bl-toggle');
     if (toggleBtn) {
       toggleBtn.addEventListener('click', function () {
@@ -3760,8 +3912,11 @@ export const consoleScript = `
 
   async function syncDefault(statusId, btnId) {
     var status = byId(statusId || 'console-status');
-    if (!window.confirm('用内置默认覆盖用户配置？现有用户配置会被整份替换，不能撤销。')) return;
-    var btn = byId(btnId || 'console-sync');
+    var isRestore = btnId === 'advanced-restore';
+    var action = isRestore ? '恢复默认' : '用内置默认覆盖用户配置';
+    var scope = '影响范围：用户主配置（宠物与人设、物理与字体、表情包、语音、模型与记忆、通知/托盘/OBS、动画池与权重）；素材、对话记忆、待办和日志不受影响。';
+    if (!window.confirm(action + '？' + scope + '此操作不能撤销。')) return;
+    var btn = byId(btnId || 'advanced-sync');
     if (btn) btn.disabled = true;
     setStatus(status, '正在同步…');
     try {
@@ -4480,7 +4635,7 @@ export const consoleScript = `
       bl: liveNotifying(blStop),
     };
     var liveMsgNodes = { dm: 'dm-msg', xs: 'xs-msg', ks: 'ks-msg', bl: 'bl-msg' };
-    var liveSavers = { dm: dmSaveCache, xs: xsSaveCache, ks: ksSaveCache, bl: blSaveCache };
+    var liveSavers = { dm: dmSaveCache, ks: ksSaveCache, bl: blSaveCache };
 
     function liveSaveCurrent() {
       var saver = liveSavers[liveCurrent];
@@ -4958,6 +5113,7 @@ export const consoleScript = `
     // B 站入口：直连 WSS 弹幕弹窗。
     wireBiliDialog();
     // 统一直播间弹窗：控制台四张平台入口卡各自打开对应平台配置，窗内不再切平台。
+    wireLiveSwitches();
     wireLiveDialog();
     // 小窗头部的透明度滑块（非小窗形态内部直接 return）
     wireMiniOpacity();
@@ -4967,6 +5123,8 @@ export const consoleScript = `
     wireMiniCollapse();
     // 小窗关闭确认气泡（非小窗形态内部直接 return）
     wireMiniClosePop();
+    // 窗口调整：控制台页的设置入口，无 Electron 桥时内部直接 return
+    wireWindowAdjust();
 
     // 保存与重置
     byId('pet-save').addEventListener('click', savePet);
@@ -5007,8 +5165,8 @@ export const consoleScript = `
         setInterval(function () { void refreshLiveMonitorCard(); }, 5000);
       }
     }
-    byId('console-sync').addEventListener('click', function () { void syncDefault(); });
     byId('advanced-sync').addEventListener('click', function () { void syncDefault('advanced-status', 'advanced-sync'); });
+    byId('advanced-restore').addEventListener('click', function () { void syncDefault('advanced-status', 'advanced-restore'); });
 
     // 独立直播间窗口：隐藏控制台主体与对话弹窗，直播间作为整页主体直接展开。
     if (LIVE_STANDALONE) {
@@ -5651,5 +5809,28 @@ body.live-mini .dmFeed::-webkit-scrollbar-thumb,body.live-mini .dmGift::-webkit-
 body.live-mini .dmFeed::-webkit-scrollbar-track,body.live-mini .dmGift::-webkit-scrollbar-track{background:transparent}
 /* 小窗头部（抓手 + 标题 + 按钮）压在最上面，气泡让到头部下沿再出现 */
 body.live-mini .toastRoot{top:46px}
+/* 窗口调整面板：左列系统窗口列表，右列客户区尺寸与动作 */
+.winAdjustDialog{width:min(880px,100%)}
+.winAdjustMode{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;border:1px solid var(--border)}
+.winAdjustMode.is-admin{color:#34a853;background:rgba(52,168,83,.1);border-color:rgba(52,168,83,.35)}
+.winAdjustMode.is-normal{color:#e07b00;background:rgba(224,123,0,.1);border-color:rgba(224,123,0,.35)}
+.winAdjustToolbar{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.winAdjustToolbar .fieldInput{flex:1;min-width:0}
+.winAdjustToolbar .voiceStatus{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+.winAdjustGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;min-height:320px}
+.winAdjustList{border:1px solid var(--border);border-radius:12px;overflow-y:auto;max-height:52vh;background:var(--bg-card)}
+.winAdjustItem{display:block;width:100%;text-align:left;padding:8px 10px;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--label-primary);font:inherit;cursor:pointer}
+.winAdjustItem:last-child{border-bottom:0}
+.winAdjustItem:hover{background:rgba(127,127,127,.08)}
+.winAdjustItem.is-active{background:rgba(0,122,255,.12);color:var(--primary)}
+.winAdjustItemTitle{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.winAdjustItem small{display:block;color:var(--label-tertiary);font-size:12px;margin-top:2px}
+.winAdjustDetail{min-width:0}
+.winAdjustEmpty{color:var(--label-tertiary);padding:24px 0;text-align:center}
+.winAdjustTitle{font-weight:600;word-break:break-all}
+.winAdjustFields{margin-top:12px}
+.winAdjustPresets{display:flex;gap:8px;margin:12px 0}
+.winAdjustActions{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:880px){.winAdjustGrid{grid-template-columns:1fr}}
 ${PANEL_CSS}
 `;
