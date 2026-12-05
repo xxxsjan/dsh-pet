@@ -3938,6 +3938,33 @@ export const consoleScript = `
     void submitPayload(Object.assign(basePayload(), voiceFields()), byId('voice-save-status'), byId('voice-save'), '语音设置已保存。', 'voice');
   }
 
+  /** 语音播报总开关：点击即写盘（POST /voice-toggle），不随「保存语音设置」提交。
+   *  成功用宿主返回的成品校准开关与草稿；失败回退视觉状态并提示。 */
+  async function toggleVoiceEnabled(next, btn) {
+    setSwitch(btn, next);
+    if (btn) btn.disabled = true;
+    setStatus(byId('voice-save-status'), next ? '正在开启语音…' : '正在关闭语音…');
+    try {
+      var merged = await api('POST', '/voice-toggle', { enabled: next });
+      if (!merged || merged.ok === false || !merged.main) {
+        throw new Error((merged && (merged.message || merged.reason)) || '宿主拒绝了这次开关。');
+      }
+      var enabled = merged.main.voiceEnabled === true;
+      if (state.main) state.main.voiceEnabled = enabled;
+      if (state.draft) state.draft.voiceEnabled = enabled;
+      setSwitchByKey('voice-enabled', enabled);
+      setStatus(byId('voice-save-status'), enabled ? '语音已开启。' : '语音已关闭，自动播报全部静音。', 'ok');
+      showToast(enabled ? '已开启语音播报' : '已关闭语音播报', 'ok');
+    } catch (error) {
+      setSwitch(btn, !next);
+      var errMsg = error && error.message ? error.message : String(error);
+      setStatus(byId('voice-save-status'), errMsg, 'error');
+      showToast(errMsg, 'error');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
   async function syncDefault(statusId, btnId) {
     var status = byId(statusId || 'console-status');
     var isRestore = btnId === 'advanced-restore';
@@ -4359,7 +4386,6 @@ export const consoleScript = `
   }
 
   var SWITCH_FIELD = {
-    'voice-enabled': 'voiceEnabled',
     'voice-whisper': 'voiceWhisperEnabled',
     'voice-todo': 'voiceTodoEnabled',
     'g-notify': 'notificationsEnabled',
@@ -4496,6 +4522,11 @@ export const consoleScript = `
       btn.addEventListener('click', function () {
         var key = btn.getAttribute('data-switch');
         var next = !getSwitch(btn);
+        // 语音播报总开关是即时开关：点一下立刻写盘并广播，不等「保存语音设置」。
+        if (key === 'voice-enabled') {
+          void toggleVoiceEnabled(next, btn);
+          return;
+        }
         setSwitch(btn, next);
         if (!state.globals) return;
         if (SWITCH_PET[key]) {

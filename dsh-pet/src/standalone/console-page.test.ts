@@ -225,6 +225,12 @@ test('其余分区全部接真控件：宠物、全局、物理、字体、模�
   const switchKeys = new Set<string>();
   for (const m of html.matchAll(/data-switch="([^"]+)"/g)) switchKeys.add(m[1] as string);
   for (const key of switchKeys) {
+    if (key === 'voice-enabled') {
+      // 语音总开关是即时开关：点击直接 POST /voice-toggle，不进入草稿、不等「保存语音设置」
+      assert.match(consoleScript, /key === 'voice-enabled'[\s\S]{0,120}toggleVoiceEnabled/, '语音总开关应点击即写盘');
+      assert.match(consoleScript, /api\('POST', '\/voice-toggle'/, '语音总开关应走 /voice-toggle');
+      continue;
+    }
     assert.match(consoleScript, new RegExp(`'${key}':`), `开关 ${key} 缺少点击映射，改动不会进入草稿`);
   }
   // 恢复默认入口已收进高级面板，设置格不再保留这个按钮
