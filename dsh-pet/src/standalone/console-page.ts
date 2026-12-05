@@ -1384,6 +1384,26 @@ export const consoleScript = `
     var overflow = Math.max(0, box.scrollHeight - box.clientHeight - before);
     box.scrollTop = before + overflow;
   }
+  /** Feed DOM 上限：host recent 只是 50 条滑窗，渲染端旧行原本只增不删，长直播 DOM 无界增长。
+   *  超出裁掉最旧行，并同步清掉 Map 里已不在文档、也不在入列队列中的条目（被丢弃的排队行同样在此回收）。 */
+  var FEED_DOM_MAX = 200;
+  function trimFeedBox(box, nodesMap, queueRows) {
+    if (!box) return;
+    while (box.children.length > FEED_DOM_MAX) box.removeChild(box.firstChild);
+    if (!nodesMap) return;
+    nodesMap.forEach(function (row, key) {
+      if (row.parentNode) return;
+      for (var i = 0; i < queueRows.length; i++) {
+        if (queueRows[i].row === row) return; // 还在排队等入文档，不算废弃
+      }
+      nodesMap.delete(key);
+    });
+  }
+  /** 入列队列上限：泵是 180ms 一行，高频弹幕时进队可能快于出队；超出丢最旧，防队列无界堆积。 */
+  var FEED_QUEUE_MAX = 60;
+  function capFeedQueue(rows) {
+    while (rows.length > FEED_QUEUE_MAX) rows.shift();
+  }
   function dmClearFeedQueue() {
     dmFeedQueue.length = 0;
     if (dmFeedQueueTimer) {
@@ -1391,8 +1411,9 @@ export const consoleScript = `
       dmFeedQueueTimer = null;
     }
   }
-  function dmQueueFeedRow(box, row, stickToBottom) {
-    dmFeedQueue.push({ box: box, row: row, stickToBottom: stickToBottom });
+  function dmQueueFeedRow(box, row, stickToBottom, nodesMap) {
+    dmFeedQueue.push({ box: box, row: row, stickToBottom: stickToBottom, map: nodesMap });
+    capFeedQueue(dmFeedQueue);
     if (dmFeedQueueTimer) return;
     var pump = function () {
       var next = dmFeedQueue.shift();
@@ -1402,6 +1423,7 @@ export const consoleScript = `
       }
       if (!next.row.parentNode) next.box.appendChild(next.row);
       liveScrollForNewRow(next.box, next.stickToBottom);
+      trimFeedBox(next.box, next.map, dmFeedQueue);
       dmFeedQueueTimer = setTimeout(pump, 180);
     };
     dmFeedQueueTimer = setTimeout(pump, 0);
@@ -1486,7 +1508,7 @@ export const consoleScript = `
           var newRow = dmCreateGiftRow(item, prevId);
           dmGiftNodes.set(key, newRow);
           giftFreshIndex += 1;
-          dmQueueFeedRow(giftBox, newRow, shouldStickGift);
+          dmQueueFeedRow(giftBox, newRow, shouldStickGift, dmGiftNodes);
         }
       });
     }
@@ -1507,7 +1529,7 @@ export const consoleScript = `
           var newRow = dmCreateChatRow(item, prevId);
           dmFeedNodes.set(key, newRow);
           chatFreshIndex += 1;
-          dmQueueFeedRow(feedBox, newRow, shouldStick);
+          dmQueueFeedRow(feedBox, newRow, shouldStick, dmFeedNodes);
         }
       });
     }
@@ -1823,8 +1845,9 @@ export const consoleScript = `
       queue.timer = null;
     });
   }
-  function xsQueueFeedRow(queue, box, row, stickToBottom) {
-    queue.rows.push({ box: box, row: row, stickToBottom: stickToBottom });
+  function xsQueueFeedRow(queue, box, row, stickToBottom, nodesMap) {
+    queue.rows.push({ box: box, row: row, stickToBottom: stickToBottom, map: nodesMap });
+    capFeedQueue(queue.rows);
     if (queue.timer) return;
     var pump = function () {
       var next = queue.rows.shift();
@@ -1834,6 +1857,7 @@ export const consoleScript = `
       }
       if (!next.row.parentNode) next.box.appendChild(next.row);
       liveScrollForNewRow(next.box, next.stickToBottom);
+      trimFeedBox(next.box, next.map, queue.rows);
       queue.timer = setTimeout(pump, 180);
     };
     queue.timer = setTimeout(pump, 0);
@@ -1949,7 +1973,7 @@ export const consoleScript = `
         xsGiftNodes.set(key, row);
       } else if (!existing) {
         xsGiftNodes.set(key, row);
-        xsQueueFeedRow(xsGiftQueue, giftBox, row, shouldStickGift);
+        xsQueueFeedRow(xsGiftQueue, giftBox, row, shouldStickGift, xsGiftNodes);
       }
     });
     chats.forEach(function (item) {
@@ -1969,7 +1993,7 @@ export const consoleScript = `
         xsFeedNodes.set(key, row);
       } else if (!existing) {
         xsFeedNodes.set(key, row);
-        xsQueueFeedRow(xsChatQueue, feedBox, row, shouldStick);
+        xsQueueFeedRow(xsChatQueue, feedBox, row, shouldStick, xsFeedNodes);
       }
     });
     if (shouldStick && (list.length === 0 || maxId !== xsLastFeedId)) {
@@ -2223,8 +2247,9 @@ export const consoleScript = `
       queue.timer = null;
     });
   }
-  function ksQueueFeedRow(queue, box, row, stickToBottom) {
-    queue.rows.push({ box: box, row: row, stickToBottom: stickToBottom });
+  function ksQueueFeedRow(queue, box, row, stickToBottom, nodesMap) {
+    queue.rows.push({ box: box, row: row, stickToBottom: stickToBottom, map: nodesMap });
+    capFeedQueue(queue.rows);
     if (queue.timer) return;
     var pump = function () {
       var next = queue.rows.shift();
@@ -2234,6 +2259,7 @@ export const consoleScript = `
       }
       if (!next.row.parentNode) next.box.appendChild(next.row);
       liveScrollForNewRow(next.box, next.stickToBottom);
+      trimFeedBox(next.box, next.map, queue.rows);
       queue.timer = setTimeout(pump, 180);
     };
     queue.timer = setTimeout(pump, 0);
@@ -2313,7 +2339,7 @@ export const consoleScript = `
         ksGiftNodes.set(key, row);
       } else if (!existing) {
         ksGiftNodes.set(key, row);
-        ksQueueFeedRow(ksGiftQueue, giftBox, row, shouldStickGift);
+        ksQueueFeedRow(ksGiftQueue, giftBox, row, shouldStickGift, ksGiftNodes);
       }
     });
     chats.forEach(function (item) {
@@ -2335,7 +2361,7 @@ export const consoleScript = `
         ksFeedNodes.set(key, row);
       } else if (!existing) {
         ksFeedNodes.set(key, row);
-        ksQueueFeedRow(ksChatQueue, feedBox, row, shouldStick);
+        ksQueueFeedRow(ksChatQueue, feedBox, row, shouldStick, ksFeedNodes);
       }
     });
     if (shouldStick && (list.length === 0 || maxId !== ksLastFeedId)) {
@@ -2572,8 +2598,9 @@ export const consoleScript = `
       queue.timer = null;
     });
   }
-  function blQueueFeedRow(queue, box, row, stickToBottom) {
-    queue.rows.push({ box: box, row: row, stickToBottom: stickToBottom });
+  function blQueueFeedRow(queue, box, row, stickToBottom, nodesMap) {
+    queue.rows.push({ box: box, row: row, stickToBottom: stickToBottom, map: nodesMap });
+    capFeedQueue(queue.rows);
     if (queue.timer) return;
     var pump = function () {
       var next = queue.rows.shift();
@@ -2583,6 +2610,7 @@ export const consoleScript = `
       }
       if (!next.row.parentNode) next.box.appendChild(next.row);
       liveScrollForNewRow(next.box, next.stickToBottom);
+      trimFeedBox(next.box, next.map, queue.rows);
       queue.timer = setTimeout(pump, 180);
     };
     queue.timer = setTimeout(pump, 0);
@@ -2662,7 +2690,7 @@ export const consoleScript = `
         blGiftNodes.set(key, row);
       } else if (!existing) {
         blGiftNodes.set(key, row);
-        blQueueFeedRow(blGiftQueue, giftBox, row, shouldStickGift);
+        blQueueFeedRow(blGiftQueue, giftBox, row, shouldStickGift, blGiftNodes);
       }
     });
     chats.forEach(function (item) {
@@ -2682,7 +2710,7 @@ export const consoleScript = `
         blFeedNodes.set(key, row);
       } else if (!existing) {
         blFeedNodes.set(key, row);
-        blQueueFeedRow(blChatQueue, feedBox, row, shouldStick);
+        blQueueFeedRow(blChatQueue, feedBox, row, shouldStick, blFeedNodes);
       }
     });
     if (shouldStick && (list.length === 0 || maxId !== blLastFeedId)) {

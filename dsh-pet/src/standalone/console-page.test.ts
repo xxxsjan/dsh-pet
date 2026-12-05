@@ -1617,8 +1617,8 @@ test('直播消息轮询只增量更新，不再整屏清空重建', () => {
   assert.match(script, /ksQueueFeedRow\(/, '快手新消息和礼物应进入逐条渲染队列');
   assert.match(script, /ksChatQueue = \{ rows: \[\], timer: null \}/, '快手弹幕应有独立队列');
   assert.match(script, /ksGiftQueue = \{ rows: \[\], timer: null \}/, '快手礼物应有独立队列');
-  assert.match(script, /ksQueueFeedRow\(ksGiftQueue, giftBox, row, shouldStickGift\)/, '礼物应独立逐条刷新');
-  assert.match(script, /ksQueueFeedRow\(ksChatQueue, feedBox, row, shouldStick\)/, '弹幕应独立逐条刷新');
+  assert.match(script, /ksQueueFeedRow\(ksGiftQueue, giftBox, row, shouldStickGift, ksGiftNodes\)/, '礼物应独立逐条刷新');
+  assert.match(script, /ksQueueFeedRow\(ksChatQueue, feedBox, row, shouldStick, ksFeedNodes\)/, '弹幕应独立逐条刷新');
   assert.match(script, /ksSessionStartedAt[\s\S]*?ksResetFeedSession\(\)/, '快手新场次应清理上一场的渲染状态');
   const ksRender = script.match(/function ksRenderFeed\(recent\) \{([\s\S]*?)\n {2}\}/);
   assert.ok(ksRender, '应能取到 ksRenderFeed');
@@ -1646,12 +1646,12 @@ test('直播消息轮询只增量更新，不再整屏清空重建', () => {
     );
     assert.match(
       script,
-      new RegExp(`${platform}QueueFeedRow\\(${platform}GiftQueue, giftBox, row, shouldStickGift\\)`),
+      new RegExp(`${platform}QueueFeedRow\\(${platform}GiftQueue, giftBox, row, shouldStickGift, ${platform}GiftNodes\\)`),
       `${platform} 礼物应独立逐条刷新`,
     );
     assert.match(
       script,
-      new RegExp(`${platform}QueueFeedRow\\(${platform}ChatQueue, feedBox, row, shouldStick\\)`),
+      new RegExp(`${platform}QueueFeedRow\\(${platform}ChatQueue, feedBox, row, shouldStick, ${platform}FeedNodes\\)`),
       `${platform} 弹幕应独立逐条刷新`,
     );
     assert.match(

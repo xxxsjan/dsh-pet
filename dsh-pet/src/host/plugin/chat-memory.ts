@@ -116,6 +116,10 @@ export function createChatMemory(deps: ChatMemoryInput) {
     return Number.isFinite(v) && v >= 0 ? Math.floor(v) : 5;
   };
 
+  /** 存档上限（轮）：memory.json 只保留最近这些轮，防止长时间直播无界增长、每次对话全量读写越来越大。
+   *  发给模型的上下文仍按 chatMemoryRounds 截尾，两者互不影响。 */
+  const ARCHIVE_ROUNDS = 100;
+
   /** 生成并返回某宠物的一句碎碎念（周期调度、菜单手动触发与命令行共用）：人设取它自己的 whisperPrompt，
    *  没写回落到所属条目；成功写进 S 的 pets.<id>.say——碎碎念 / 命令气泡 / 对话回复在前端是同一条
    *  展示链路，所以共用一个叶子。配图开关开启时从表情包池随机抽 1 张。
@@ -306,6 +310,9 @@ export function createChatMemory(deps: ChatMemoryInput) {
         // 动作名与配图名同类：只存不送——历史回放只带正文，否则每轮都会把动作标记重发一遍
         ...(generated.action ? { action: generated.action } : {}),
       });
+      // 存档裁剪：只留最近 ARCHIVE_ROUNDS 轮（一轮两条共享 ts，sliceMemoryRounds 按条数截尾天然成对）
+      const archived = sliceMemoryRounds(entry.messages, ARCHIVE_ROUNDS);
+      if (archived.length < entry.messages.length) entry.messages = archived;
       await writeMemory(mem);
       // 动作先写：与 POST /anim 同一条写回链路（记录 + anim 叶子），渲染端据此播放并回报执。
       if (generated.action !== undefined) {

@@ -5,7 +5,7 @@
  * 必须始终成立：所有读取都经 readAllConfig，模块外不得自行拼路径。
  * @module dsh-pet/src/host/config/read
  */
-import { existsSync, readdirSync, renameSync } from 'node:fs';
+import { existsSync, readdirSync, renameSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { warnOnce } from './constants.ts';
 import type { ConfigPaths } from './constants.ts';
@@ -66,10 +66,55 @@ export function readPetConfigEntry(
 }
 
 /**
+ * 合并结果缓存：/broadcast、/chat、/anim/next 等热路径每次请求都读配置，
+ * 文件 mtime/size 没变就直接复用合并结果，省掉同步读盘 + JSONC 解析 + 逐字段合并。
+ * 写盘（save）会改 mtime，下一次读取自然失效，「改配置即刻生效」语义不变。
+ */
+let configCache: { key: string; value: Record<string, Record<string, unknown>> } | undefined;
+
+/** 缓存键：各输入文件的 mtime/size + pet 目录文件清单；任一变化即失效 */
+function configCacheKey(paths: ConfigPaths): string {
+  const parts: string[] = [];
+  const stamp = (file: string): void => {
+    try {
+      const info = statSync(file);
+      parts.push(file + ':' + info.mtimeMs + ':' + info.size);
+    } catch {
+      parts.push(file + ':missing');
+    }
+  };
+  stamp(paths.defaultFile);
+  stamp(paths.userFile);
+  if (paths.legacyUserFile) stamp(paths.legacyUserFile);
+  try {
+    const names = readdirSync(paths.petDir, { withFileTypes: true })
+      .filter((e) => e.isFile() && /^.+?-config\.(json|jsonc)$/.test(e.name))
+      .map((e) => e.name)
+      .sort();
+    parts.push('petdir:' + names.join(','));
+    for (const name of names) stamp(join(paths.petDir, name));
+  } catch {
+    parts.push('petdir:missing');
+  }
+  return parts.join('|');
+}
+
+/**
  * 唯一读取函数：内置默认 + 用户主配置 + 文件宠物逐字段合并后的成品聚合。
- * 每个条目都是原文件结构且字段已填满，消费端直接读；每次调用重新读文件，改配置即刻生效。
+ * 每个条目都是原文件结构且字段已填满，消费端直接读；文件变化即刻生效（mtime 缓存）。
+ * 返回克隆：消费端改动不会污染缓存。
  */
 export function readAllConfig(paths: ConfigPaths): Record<string, Record<string, unknown>> {
+  const key = configCacheKey(paths);
+  if (configCache && configCache.key === key) {
+    return structuredClone(configCache.value);
+  }
+  const value = readAllConfigUncached(paths);
+  configCache = { key, value };
+  return structuredClone(value);
+}
+
+function readAllConfigUncached(paths: ConfigPaths): Record<string, Record<string, unknown>> {
   const base = readJsonc(paths.defaultFile);
   if (!base) throw new Error('blue-fish: 内置默认配置缺失或解析失败（安装损坏）：' + paths.defaultFile);
   const basePets = Array.isArray(base.pets) ? (base.pets as Record<string, unknown>[]) : [];
