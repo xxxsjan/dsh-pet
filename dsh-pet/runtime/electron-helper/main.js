@@ -22,7 +22,7 @@ try {
   );
   process.exit(3);
 }
-const { app, BrowserWindow, session, ipcMain, screen, shell, protocol, Tray, Menu, nativeImage, powerMonitor } = electronApi;
+const { app, BrowserWindow, session, ipcMain, screen, shell, protocol, Tray, nativeImage, powerMonitor } = electronApi;
 const path = require('node:path');
 const fsPromises = require('node:fs/promises');
 // 点击穿透兜底通道的纯判定（不依赖 Electron 的 forward 鼠标钩子；见文件头）
@@ -230,8 +230,8 @@ if (BRIDGE) {
 // 托盘放在本进程，是因为它是桌面模式唯一不进浏览器的入口：某只宠物的 display 改成 web/none 后
 // 桌面窗口与它自己的右键菜单一起消失，只有托盘还能在桌面侧把它切回来。
 // 它不是非有不可：main 条目的 trayEnabled 为 false 时不建托盘，宿主也就不再为本进程常驻。
-// 数据不新增通道：读写都走渲染端在用的同一条 bridge。菜单是静态的——每次切换 display 宿主都会重启
-// 本进程（syncDesktop），新进程按新配置重建菜单，所以不需要「重建菜单刷新勾选」的逻辑。
+// 数据不新增通道：读写都走渲染端在用的同一条 bridge。呈现层是无边框弹窗（原生菜单放不下 switch）；
+// 每次切换 display 宿主会重启本进程或同进程重建 UI，弹窗每次打开都按新配置重读。
 
 const PET_ROUTE = '/blue-fish';
 const ORIGIN = new URL(process.env.BLUE_FISH_CONFIG_URL || 'http://127.0.0.1:3080/blue-fish/config').origin;
@@ -270,8 +270,11 @@ const globalButtonWatch = startGlobalButtonWatch({
 const tray = createTray({
   app,
   Tray,
-  Menu,
   nativeImage,
+  BrowserWindow,
+  ipcMain,
+  screen,
+  dpi,
   hostRequest: bridge.hostRequest,
   callbackUrl: bridge.callbackUrl,
   isBridge: BRIDGE,

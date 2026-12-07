@@ -1,63 +1,118 @@
 /**
- * 桌面托盘的行为契约（runtime/electron-helper/main/tray.js）。
+ * 桌面托盘的行为契约（runtime/electron-helper/main/tray.js + main/tray-menu.js）。
  *
- * 三条行为必须成立：勾选来自配置、点一下写回相反的一档、退出项按运行形态决定自己退还是交给宿主。
- * 依赖全由调用方注入（含 Electron 的 Tray/Menu/nativeImage），所以这里不需要真的 Electron。
+ * 三条行为必须成立：快照的 on 来自配置、点一下写回相反的一档、退出项按运行形态决定自己退还是交给宿主。
+ * 依赖全由调用方注入（含 Electron 的 Tray/BrowserWindow/ipcMain），所以这里不需要真的 Electron。
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
-/** 托盘模块是给 Helper 用的 CJS，没有类型声明：这里按用到的形状窄化。 */
-interface TrayModule {
-  createTray(deps: Record<string, unknown>): {
-    start(): Promise<void>;
-    refresh(): Promise<void>;
-    exists(): boolean;
-    destroy(): void;
-  };
+interface PetSnapshot {
+  id: string;
+  name: string;
+  display: string;
+  on: boolean;
+}
+interface TraySnapshot {
+  pets: PetSnapshot[];
+  obsCapture: boolean;
+  canQuit: boolean;
+}
+interface ActionResult {
+  ok: boolean;
+  error?: string;
+}
+interface TrayApi {
+  start(): Promise<void>;
+  refresh(): Promise<void>;
+  exists(): boolean;
+  destroy(): void;
+  snapshot(): Promise<TraySnapshot | null>;
+  togglePet(id: string): Promise<ActionResult>;
+  toggleObs(): Promise<ActionResult>;
+  quit(): void;
 }
 
-/** 一条菜单项：只断言用到的字段。 */
-interface MenuItem {
-  label: string;
-  type?: string;
-  checked?: boolean;
-  click?: () => void;
-}
+const { createTray } = createRequire(import.meta.url)('../../runtime/electron-helper/main/tray.js') as {
+  createTray(deps: Record<string, unknown>): TrayApi;
+};
 
-const { createTray } = createRequire(import.meta.url)('../../runtime/electron-helper/main/tray.js') as TrayModule;
+type Handler = (event: unknown, ...args: unknown[]) => unknown;
 
-/** 造一套假依赖：记录宿主请求、菜单模板与退出调用。 */
+/** 造一套假依赖：记录宿主请求、IPC 频道、推送状态与退出调用。 */
 function harness(options: {
   appMode?: boolean;
   isBridge?: boolean;
   canQuit?: boolean;
   pets?: Array<Record<string, unknown>>;
   obsCaptureEnabled?: boolean;
+  trayEnabled?: boolean;
 }) {
   const requests: string[] = [];
   const bodies: string[] = [];
   const quits: string[] = [];
-  const menus: MenuItem[][] = [];
+  const handlers = new Map<string, Handler>();
+  const sent: Array<{ channel: string; payload: unknown }> = [];
+  const trayEvents = new Map<string, () => void>();
+  const windows: FakeWindow[] = [];
+  let pets = options.pets ?? [];
+  let obsEnabled = options.obsCaptureEnabled;
 
+  class FakeWindow {
+    webContents = {
+      send: (channel: string, payload: unknown) => sent.push({ channel, payload }),
+    };
+    destroyed = false;
+    constructor(_opts: unknown) {
+      windows.push(this);
+    }
+    on(_event: string, _cb: unknown): void {}
+    loadFile(): Promise<void> {
+      return Promise.resolve();
+    }
+    setBounds(_bounds: unknown, _animate?: boolean): void {}
+    show(): void {}
+    focus(): void {}
+    isDestroyed(): boolean {
+      return this.destroyed;
+    }
+    close(): void {
+      this.destroyed = true;
+    }
+  }
+
+  const BrowserWindow = Object.assign(
+    function (this: unknown, opts: unknown) {
+      return new FakeWindow(opts);
+    },
+    { fromWebContents: (sender: unknown) => (sender === windows[0] ? windows[0] : null) },
+  );
   class FakeTray {
     setToolTip(): void {}
-    setContextMenu(menu: unknown): void {
-      menus.push((menu as { template: MenuItem[] }).template);
+    on(event: string, cb: () => void): void {
+      trayEvents.set(event, cb);
     }
-    on(): void {}
-    popUpContextMenu(): void {}
+    getBounds(): { x: number; y: number; width: number; height: number } {
+      return { x: 100, y: 100, width: 16, height: 16 };
+    }
     destroy(): void {}
   }
 
   const deps = {
     app: { quit: () => quits.push('app.quit') },
     Tray: FakeTray,
-    Menu: { buildFromTemplate: (template: MenuItem[]) => ({ template }) },
     nativeImage: {
       createFromPath: () => ({ isEmpty: () => false, resize: () => ({ setTemplateImage: () => {} }) }),
     },
+    BrowserWindow,
+    ipcMain: { handle: (channel: string, handler: Handler) => handlers.set(channel, handler) },
+    screen: {
+      getCursorScreenPoint: () => ({ x: 0, y: 0 }),
+      getDisplayMatching: () => ({ workArea: { x: 0, y: 0, width: 1920, height: 1080 } }),
+      getPrimaryDisplay: () => ({ workArea: { x: 0, y: 0, width: 1920, height: 1080 } }),
+    },
+    dpi: { forcedScale: 0, primaryScale: 0 },
     hostRequest: async (method: string, url: string, body?: string) => {
       requests.push(method + ' ' + url);
       if (body !== undefined) bodies.push(body);
@@ -66,8 +121,9 @@ function harness(options: {
           status: 200,
           body: JSON.stringify({
             main: {
-              pets: options.pets ?? [],
-              ...(options.obsCaptureEnabled !== undefined ? { obsCaptureEnabled: options.obsCaptureEnabled } : {}),
+              pets,
+              ...(options.trayEnabled !== undefined ? { trayEnabled: options.trayEnabled } : {}),
+              ...(obsEnabled !== undefined ? { obsCaptureEnabled: obsEnabled } : {}),
             },
           }),
         };
@@ -81,35 +137,40 @@ function harness(options: {
     isBridge: options.isBridge ?? false,
     appMode: options.appMode ?? false,
     petRoute: '/blue-fish',
-    platform: { templateImage: false, leftClickPopsMenu: false },
+    platform: { templateImage: false },
     helperDir: '.',
   };
 
   const tray = createTray(deps);
-  return { tray, requests, bodies, quits, menus };
+  return {
+    tray,
+    requests,
+    bodies,
+    quits,
+    handlers,
+    sent,
+    trayEvents,
+    windows,
+    setPets(next: Array<Record<string, unknown>>) {
+      pets = next;
+    },
+  };
 }
 
-/** 取最后一次构建出来的菜单模板。 */
-function lastMenu(menus: MenuItem[][]): MenuItem[] {
-  const menu = menus[menus.length - 1];
-  assert.ok(menu, '托盘应已构建出菜单');
-  return menu;
-}
-
-describe('createTray —— 勾选与点击', () => {
-  test('勾选状态来自配置：含 desktop / both 的两只被打勾', async () => {
-    const { tray, menus } = harness({
+describe('createTray —— 快照与切换', () => {
+  test('on 来自配置：含 desktop / both 的被打勾，web / none 不打勾', async () => {
+    const { tray } = harness({
       pets: [
-        { label: 'a', id: 'a', display: 'both' },
-        { label: 'b', id: 'b', display: 'web' },
-        { label: 'c', id: 'c', display: 'desktop' },
+        { name: 'a', id: 'a', display: 'both' },
+        { name: 'b', id: 'b', display: 'web' },
+        { name: 'c', id: 'c', display: 'desktop' },
+        { name: 'd', id: 'd', display: 'none' },
       ],
     });
-    await tray.start();
-    const petItems = lastMenu(menus).filter((item) => item.type === 'checkbox' && item.label !== '窗口模式');
+    const snapshot = await tray.snapshot();
     assert.deepEqual(
-      petItems.map((item) => item.checked),
-      [true, false, true],
+      snapshot?.pets.map((pet) => pet.on),
+      [true, false, true, false],
     );
   });
 
@@ -121,11 +182,9 @@ describe('createTray —— 勾选与点击', () => {
       ['none', 'desktop'],
     ];
     for (const [from, to] of cases) {
-      const { tray, menus, requests, bodies } = harness({ pets: [{ label: 'a', id: 'a', display: from }] });
-      await tray.start();
-      const item = lastMenu(menus).find((entry) => entry.type === 'checkbox' && entry.label !== '窗口模式');
-      assert.ok(item?.click, '每只宠物都应有可点的开关项');
-      item.click();
+      const { tray, requests, bodies } = harness({ pets: [{ name: 'a', id: 'a', display: from }] });
+      const result = await tray.togglePet('a');
+      assert.equal(result.ok, true);
       assert.ok(requests.includes('POST /blue-fish/pet-display'), `display=${from} 时应把新值写回宿主`);
       assert.equal(
         (JSON.parse(bodies[0] ?? '{}') as { display?: string }).display,
@@ -135,16 +194,14 @@ describe('createTray —— 勾选与点击', () => {
     }
   });
 
-  test('窗口模式勾选来自配置，点一下 POST /obs-capture', async () => {
-    const { tray, menus, requests, bodies } = harness({
-      pets: [{ label: 'a', id: 'a', display: 'both' }],
+  test('窗口模式来自配置，点一下 POST /obs-capture', async () => {
+    const { tray, requests, bodies } = harness({
+      pets: [{ name: 'a', id: 'a', display: 'both' }],
       obsCaptureEnabled: true,
     });
-    await tray.start();
-    const item = lastMenu(menus).find((entry) => entry.label === '窗口模式');
-    assert.ok(item?.type === 'checkbox' && item.click, '必须有窗口模式开关');
-    assert.equal(item.checked, true);
-    item.click();
+    assert.equal((await tray.snapshot())?.obsCapture, true);
+    const result = await tray.toggleObs();
+    assert.equal(result.ok, true);
     assert.ok(requests.includes('POST /blue-fish/obs-capture'));
     assert.equal((JSON.parse(bodies[0] ?? '{}') as { enabled?: boolean }).enabled, false);
   });
@@ -152,14 +209,12 @@ describe('createTray —— 勾选与点击', () => {
 
 describe('createTray —— 退出项的分支', () => {
   test('应用模式：自己 app.quit()，不请求宿主', async () => {
-    const { tray, menus, quits, requests } = harness({
+    const { tray, quits, requests } = harness({
       appMode: true,
-      pets: [{ label: 'a', id: 'a', display: 'both' }],
+      pets: [{ name: 'a', id: 'a', display: 'both' }],
     });
-    await tray.start();
-    const quit = lastMenu(menus).find((item) => item.label === '退出');
-    assert.ok(quit?.click, '应用模式必须有退出项');
-    quit.click();
+    assert.equal((await tray.snapshot())?.canQuit, true);
+    tray.quit();
     assert.deepEqual(quits, ['app.quit']);
     assert.equal(
       requests.some((request) => request.startsWith('POST') && request.endsWith('/quit')),
@@ -168,49 +223,56 @@ describe('createTray —— 退出项的分支', () => {
   });
 
   test('bridge 且宿主允许：把退出交给宿主（自己退会被当成崩溃重启）', async () => {
-    const { tray, menus, quits, requests } = harness({
+    const { tray, quits, requests } = harness({
       isBridge: true,
       canQuit: true,
-      pets: [{ label: 'a', id: 'a', display: 'both' }],
+      pets: [{ name: 'a', id: 'a', display: 'both' }],
     });
-    await tray.start();
-    const quit = lastMenu(menus).find((item) => item.label === '退出');
-    assert.ok(quit?.click, '宿主允许时应有退出项');
-    quit.click();
+    assert.equal((await tray.snapshot())?.canQuit, true);
+    tray.quit();
     assert.deepEqual(quits, [], 'bridge 下不得自己退');
     assert.ok(requests.includes('POST /blue-fish/quit'), '必须把退出请求交给宿主');
   });
 
-  test('bridge 且宿主不允许：不出现退出项', async () => {
-    const { tray, menus } = harness({
+  test('bridge 且宿主不允许：快照里不出现退出按钮', async () => {
+    const { tray } = harness({
       isBridge: true,
       canQuit: false,
-      pets: [{ label: 'a', id: 'a', display: 'both' }],
+      pets: [{ name: 'a', id: 'a', display: 'both' }],
     });
-    await tray.start();
-    assert.equal(
-      lastMenu(menus).some((item) => item.label === '退出'),
-      false,
-    );
+    assert.equal((await tray.snapshot())?.canQuit, false);
   });
 });
 
 describe('createTray —— 重建后刷新', () => {
-  test('refresh 重读配置：勾选跟着变，菜单被替换', async () => {
-    const pets: Array<Record<string, unknown>> = [{ label: 'a', id: 'a', display: 'both' }];
-    const { tray, menus } = harness({ pets });
-    await tray.start();
-    const petItem = (menu: MenuItem[]) => menu.find((item) => item.label === 'a');
-    assert.equal(petItem(lastMenu(menus))?.checked, true);
-    pets[0] = { label: 'a', id: 'a', display: 'web' };
-    await tray.refresh();
-    assert.equal(menus.length, 2, 'refresh 应重新设置一次菜单');
-    assert.equal(petItem(lastMenu(menus))?.checked, false, '配置变了勾选要跟着变');
+  test('refresh 重读配置并把新快照推给已打开的弹窗', async () => {
+    const h = harness({ pets: [{ name: 'a', id: 'a', display: 'both' }] });
+    await h.tray.start();
+    assert.equal(h.tray.exists(), true);
+    h.trayEvents.get('click')?.();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const ready = h.handlers.get('tray-menu:ready')?.({ sender: h.windows[0] });
+    assert.deepEqual(
+      (ready as TraySnapshot).pets.map((pet) => pet.on),
+      [true],
+    );
+    h.setPets([{ name: 'a', id: 'a', display: 'web' }]);
+    await h.tray.refresh();
+    const pushed = h.sent.filter((item) => item.channel === 'tray-menu:state');
+    assert.equal(pushed.length, 1, 'refresh 应推一次新快照');
+    assert.deepEqual(
+      (pushed[0]?.payload as TraySnapshot).pets.map((pet) => pet.on),
+      [false],
+      '配置变了开关要跟着变',
+    );
   });
 
-  test('没建托盘时 refresh 什么都不做（托盘开关关掉的情况）', async () => {
-    const { tray, menus } = harness({ pets: [] });
-    await tray.refresh();
-    assert.equal(menus.length, 0);
+  test('托盘开关关掉或没有宠物时，不建托盘也不刷新', async () => {
+    const disabled = harness({ pets: [{ name: 'a', id: 'a', display: 'both' }], trayEnabled: false });
+    assert.equal(await disabled.tray.snapshot(), null);
+    await disabled.tray.refresh();
+    assert.equal(disabled.sent.length, 0);
+    const empty = harness({ pets: [] });
+    assert.equal(await empty.tray.snapshot(), null);
   });
 });

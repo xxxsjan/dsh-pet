@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+    />
+    <title>蓝色大肥鱼</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        font-family: 'Microsoft YaHei UI', 'Segoe UI', sans-serif;
+        color-scheme: dark;
+        --accent: #2f80ed;
+        --panel: #0d1524;
+        --chip: #162235;
+        --chip-hover: #1d2c44;
+        --border: #2a3b56;
+        --text: #eaf1fb;
+        --muted: #93a4be;
+        --danger: #ff7a7a;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        overflow: hidden;
+        background: transparent;
+        user-select: none;
+      }
+      .card {
+        margin: 6px;
+        padding: 4px 0 2px;
+        border: 1px solid #233451;
+        border-radius: 14px;
+        background: var(--panel);
+        box-shadow: 0 10px 26px rgba(2, 8, 20, 0.55);
+        overflow: hidden;
+      }
+      .head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 12px 8px;
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+      }
+      .head > span::before {
+        content: '';
+        display: inline-block;
+        width: 5px;
+        height: 5px;
+        margin-right: 6px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 6px rgba(47, 128, 237, 0.6);
+        vertical-align: 1px;
+      }
+      .close {
+        width: 22px;
+        height: 22px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--chip);
+        color: #b9c8dd;
+        font-size: 14px;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .close:hover {
+        background: var(--chip-hover);
+        color: var(--text);
+        border-color: #3d5475;
+      }
+      .list {
+        /* 预留卡片边距、标题和退出按钮，别把前两行开关提前压进滚动 */
+        max-height: calc(100vh - 96px);
+        overflow-y: auto;
+        padding: 2px 8px 2px;
+      }
+      .list::-webkit-scrollbar {
+        width: 5px;
+      }
+      .list::-webkit-scrollbar-thumb {
+        border-radius: 3px;
+        background: #334765;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        min-height: 40px;
+        margin: 2px 0;
+        padding: 5px 9px;
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        background: var(--chip);
+        cursor: pointer;
+        transition:
+          background 0.15s ease,
+          border-color 0.15s ease;
+      }
+      .row:hover {
+        background: var(--chip-hover);
+        border-color: #3d5475;
+      }
+      .name {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 500;
+      }
+      .switch-input {
+        position: absolute;
+        width: 0;
+        height: 0;
+        opacity: 0;
+      }
+      .switch {
+        position: relative;
+        flex: none;
+        width: 34px;
+        height: 20px;
+        border: 1px solid #3f5472;
+        border-radius: 10px;
+        background: #2c3b54;
+        transition:
+          background 0.16s ease,
+          border-color 0.16s ease;
+      }
+      .switch::after {
+        content: '';
+        position: absolute;
+        left: 2px;
+        top: 2px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #ffffff;
+        transition:
+          transform 0.16s ease,
+          background 0.16s ease;
+      }
+      .switch-input:checked + .switch {
+        background: var(--accent);
+        border-color: var(--accent);
+      }
+      .switch-input:checked + .switch::after {
+        transform: translateX(14px);
+      }
+      .switch-input:disabled + .switch {
+        opacity: 0.55;
+      }
+      .sep {
+        height: 1px;
+        margin: 6px 4px;
+        background: #22314a;
+      }
+      .quit {
+        display: block;
+        width: calc(100% - 16px);
+        margin: 6px 8px 2px;
+        padding: 7px;
+        border: 1px solid rgba(255, 90, 90, 0.45);
+        border-radius: 9px;
+        background: rgba(255, 90, 90, 0.12);
+        color: var(--danger);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .quit:hover {
+        background: rgba(255, 90, 90, 0.2);
+        border-color: rgba(255, 90, 90, 0.65);
+      }
+      #toast {
+        position: fixed;
+        left: 12px;
+        right: 12px;
+        bottom: 10px;
+        padding: 5px 8px;
+        border: 1px solid rgba(255, 90, 90, 0.35);
+        border-radius: 9px;
+        background: #1b2334;
+        color: #ffb4ae;
+        font-size: 11px;
+        text-align: center;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.18s ease;
+      }
+      #toast.show {
+        opacity: 1;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .row,
+        .switch,
+        .switch::after,
+        #toast {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="head">
+        <span>蓝色大肥鱼</span>
+        <button class="close" id="close" type="button" aria-label="关闭">×</button>
+      </div>
+      <div class="list" id="list"></div>
+      <div id="quit-slot"></div>
+    </div>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script src="./tray-menu.js"></script>
+  </body>
+</html>

@@ -1,35 +1,42 @@
 'use strict';
 /**
- * 系统托盘：桌面显示开关、「窗口模式」与「退出」。
+ * 系统托盘：桌面显示开关、「窗口模式」与「退出」，呈现层是自绘弹窗。
  *
  * 托盘是桌面模式唯一不进浏览器的入口——某只宠物改成 web/none 后窗口与右键菜单一起消失，
- * 只有托盘还能把它切回来。
- * 菜单是静态的：切换 display 后宿主会重启本进程，新进程按新配置重建。
+ * 只有托盘还能把它切回来。原生菜单放不下 switch，所以这里只产出快照与动作，UI 交给 tray-menu.js。
+ * 写回会触发宿主重启 helper（应用模式是同进程重建），弹窗状态每次打开都从配置重读。
  * @module dsh-pet/runtime/electron-helper/main/tray
  */
 
 const path = require('node:path');
+const { createTrayMenu } = require('./tray-menu.js');
 
 /**
  * 造托盘能力。
  *
  * @param deps.app - Electron app（退出）。
  * @param deps.Tray - Electron Tray 构造器。
- * @param deps.Menu - Electron Menu（模板 → 菜单）。
  * @param deps.nativeImage - Electron nativeImage（图标）。
+ * @param deps.BrowserWindow - Electron BrowserWindow（自绘弹窗）。
+ * @param deps.ipcMain - Electron ipcMain（弹窗动作频道）。
+ * @param deps.screen - Electron screen（弹窗定位）。
+ * @param deps.dpi - DPI 能力（forcedScale / primaryScale，弹窗缩放）。
  * @param deps.hostRequest - 与宿主通信（读配置、改 display、请求退出）。
  * @param deps.callbackUrl - bridge 回调地址（建托盘前要等它就绪）。
  * @param deps.isBridge - 是否由宿主以 bridge 模式拉起。
  * @param deps.appMode - 是否同进程应用模式。
  * @param deps.petRoute - 宠物路由前缀。
  * @param deps.platform - 托盘平台差异（tray-platform.js 的判定结果）。
- * @param deps.helperDir - runtime/electron-helper 的绝对目录（图标在包的 assets/ 下）。
+ * @param deps.helperDir - runtime/electron-helper 的绝对目录（图标与弹窗页面在包内）。
  */
 function createTray({
   app,
   Tray,
-  Menu,
   nativeImage,
+  BrowserWindow,
+  ipcMain,
+  screen,
+  dpi,
   hostRequest,
   callbackUrl,
   isBridge,
@@ -45,19 +52,40 @@ function createTray({
     display === 'both' ? 'web' : display === 'web' ? 'both' : display === 'desktop' ? 'none' : 'desktop';
 
   let tray = null;
+  let menu = null;
 
-  /** 写回某只宠物的 display：宿主写完配置会重启本进程，响应可能永远不回（同 sprite.js 的 setPetDisplay） */
-  function traySetPetDisplay(id, display) {
-    hostRequest('POST', petRoute + '/pet-display', JSON.stringify({ id, display })).catch((e) => {
-      console.error('[blue-fish-desktop-helper] tray pet-display failed:', String(e && e.message ? e.message : e));
-    });
+  /** 写回统一收口：宿主可能因为这次写盘重启本进程，响应不回也要把失败告诉弹窗 */
+  async function post(route, body) {
+    try {
+      await hostRequest('POST', petRoute + route, body === undefined ? undefined : JSON.stringify(body));
+      return { ok: true };
+    } catch (e) {
+      const message = String(e && e.message ? e.message : e);
+      console.error('[blue-fish-desktop-helper] tray ' + route + ' failed:', message);
+      return { ok: false, error: message };
+    }
   }
 
-  /** 写回 OBS 窗口捕获开关：宿主写盘后会重启 / 重建窗口，响应可能永远不回 */
-  function traySetObsCapture(enabled) {
-    hostRequest('POST', petRoute + '/obs-capture', JSON.stringify({ enabled })).catch((e) => {
-      console.error('[blue-fish-desktop-helper] tray obs-capture failed:', String(e && e.message ? e.message : e));
-    });
+  function setPetDisplay(id, display) {
+    return post('/pet-display', { id, display });
+  }
+
+  function setObsCapture(enabled) {
+    return post('/obs-capture', { enabled });
+  }
+
+  /** 从最新配置里找宠物再翻转，避免弹窗里的快照落后于别的入口改过的值 */
+  async function togglePet(id) {
+    const snapshot = await buildSnapshot();
+    const pet = snapshot && snapshot.pets.find((item) => item.id === String(id || ''));
+    if (!pet) return { ok: false, error: 'unknown-pet' };
+    return setPetDisplay(pet.id, toggleDisplay(pet.display));
+  }
+
+  async function toggleObs() {
+    const snapshot = await buildSnapshot();
+    if (!snapshot) return { ok: false, error: 'no-tray' };
+    return setObsCapture(!snapshot.obsCapture);
   }
 
   /** 托盘图标：包内 logo 缩到 16×16（macOS 要模板图，否则深色菜单栏下看不见） */
@@ -65,7 +93,7 @@ function createTray({
     const file = path.join(helperDir, '..', '..', 'assets', 'logo.png');
     let img = nativeImage.createFromPath(file);
     if (img.isEmpty()) {
-      // 读不到图标 = 托盘不可见但菜单逻辑照跑，最难查的一种坏法：必须留下能定位的日志
+      // 读不到图标 = 托盘不可见但动作逻辑照跑，最难查的一种坏法：必须留下能定位的日志
       console.error('[blue-fish-desktop-helper] tray icon missing or unreadable: ' + file);
       return img;
     }
@@ -79,7 +107,7 @@ function createTray({
    *
    * 独立应用与手动 start-desktop 流可以自己 app.quit()；isBridge 下本进程由宿主拉起，
    * 自己退会被当成崩溃按退避重启，必须先问宿主（GET /quit 的 canQuit）。
-   * @returns 可以自己退出时为 true；探测失败按不支持处理，菜单项因此不出现。
+   * @returns 可以自己退出时为 true；探测失败按不支持处理，按钮因此不出现。
    */
   async function canQuitSelf() {
     if (appMode || !isBridge) return true;
@@ -92,12 +120,11 @@ function createTray({
   }
 
   /**
-   * 按当前配置拼托盘菜单；返回 null 表示此时不该有托盘（开关关掉 / 配置里没有宠物）。
+   * 按当前配置拼弹窗快照；返回 null 表示此时不该有托盘（开关关掉 / 配置里没有宠物）。
    *
-   * 独立成函数是为了应用模式的重建：那边改 display 只重建窗口、不重启进程，
-   * 勾选状态得靠这里重读一次刷新，否则菜单和配置对不上。
+   * on 只反映配置的桌面位，弹窗里的 pending 是渲染层自己的瞬时状态，不在这里留痕。
    */
-  async function buildMenu() {
+  async function buildSnapshot() {
     const resp = await hostRequest('GET', petRoute + '/config');
     const merged = JSON.parse(resp.body || '{}');
     // 托盘开关（main 条目的 trayEnabled）：只有显式 false 才不建，缺失或写坏时保持建，
@@ -109,87 +136,109 @@ function createTray({
       .flatMap((conf) => (conf && Array.isArray(conf.pets) ? conf.pets : []))
       .map((pet) => ({
         id: String((pet && pet.id) || ''),
-        name: String((pet && pet.name) || '').trim(), // host 已保证 name 缺失时回落 id
+        name: String((pet && pet.name) || '').trim(),
         display: String((pet && pet.display) || ''),
       }))
       .filter((pet) => pet.id);
     if (!pets.length) return null; // 配置里没有任何宠物：没有可切换的对象，不建托盘
     const canQuit = await canQuitSelf();
-    const quitApp = () => {
-      if (!isBridge || appMode) {
-        app.quit();
-        return;
-      }
-      // 交给宿主停机：它会先停本进程再退，所以这条请求不用等结果
-      hostRequest('POST', petRoute + '/quit').catch((e) => {
-        console.error('[blue-fish-desktop-helper] tray quit failed:', String(e && e.message ? e.message : e));
-      });
-    };
     const obsCapture = !!(merged && merged.main && merged.main.obsCaptureEnabled !== false);
-    return Menu.buildFromTemplate([
-      ...pets.map((pet) => ({
-        label: pet.name || pet.id,
-        type: 'checkbox',
-        checked: isDesktopDisplay(pet.display),
-        click: () => traySetPetDisplay(pet.id, toggleDisplay(pet.display)),
-      })),
-      { type: 'separator' },
-      {
-        label: '窗口模式',
-        type: 'checkbox',
-        checked: obsCapture,
-        click: () => traySetObsCapture(!obsCapture),
-      },
-      ...(canQuit ? [{ type: 'separator' }, { label: '退出', click: quitApp }] : []),
-    ]);
+    return {
+      pets: pets.map((pet) => Object.assign({}, pet, { on: isDesktopDisplay(pet.display) })),
+      obsCapture,
+      canQuit,
+    };
   }
 
-  /**
-   * 建托盘：列出配置里全部宠物（含 display 为 web/none 的——它们当前勾是空的，点一下就能送回来，
-   * 这是托盘相对宠物右键菜单的增量）。勾 = 当前 display 含 desktop/both。
-   */
+  function quitApp() {
+    if (!isBridge || appMode) {
+      app.quit();
+      return;
+    }
+    // 交给宿主停机：它会先停本进程再退，所以这条请求不用等结果
+    hostRequest('POST', petRoute + '/quit').catch((e) => {
+      console.error('[blue-fish-desktop-helper] tray quit failed:', String(e && e.message ? e.message : e));
+    });
+  }
+
+  function trayBounds() {
+    try {
+      return tray && tray.getBounds ? tray.getBounds() : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function openMenu() {
+    if (!menu) return;
+    const snapshot = await buildSnapshot();
+    if (snapshot === null) return;
+    menu.open(snapshot, trayBounds());
+  }
+
   async function startTray() {
     try {
       // 请求行要携带回调 URL，而端口在 startBridgeCallback 的 listen 回调里才有值（最多等 2s）
       for (let i = 0; isBridge && !callbackUrl() && i < 100; i += 1) {
         await new Promise((r) => setTimeout(r, 20));
       }
-      const menu = await buildMenu();
-      if (menu === null) return;
+      const snapshot = await buildSnapshot();
+      if (snapshot === null) return;
       tray = new Tray(trayIcon());
       tray.setToolTip('蓝色大肥鱼');
-      tray.setContextMenu(menu);
-      // Windows 上 setContextMenu 只接管右键，左键默认什么都不做（macOS 相反：左键即弹菜单）
-      if (platform.leftClickPopsMenu) tray.on('click', () => tray.popUpContextMenu());
+      menu = createTrayMenu({
+        BrowserWindow,
+        ipcMain,
+        screen,
+        dpi,
+        helperDir,
+        getSnapshot: buildSnapshot,
+        togglePet,
+        toggleObs,
+        quit: quitApp,
+      });
+      tray.on('click', () => void openMenu());
+      tray.on('right-click', () => void openMenu());
     } catch (e) {
       console.error('[blue-fish-desktop-helper] tray init failed:', String(e && e.message ? e.message : e));
     }
   }
 
-  /** 重读配置并刷新菜单勾选；没建托盘时什么都不做（应用模式重建窗口后调用）。 */
-  async function refreshTray() {
-    if (!tray) return;
+  /** 重读配置并刷新已打开的弹窗；没建托盘时什么都不做（应用模式重建窗口后调用）。 */
+  async function refresh() {
+    if (!tray || !menu) return;
     try {
-      const menu = await buildMenu();
-      if (menu !== null) tray.setContextMenu(menu);
+      const snapshot = await buildSnapshot();
+      if (snapshot === null) menu.close();
+      else menu.update(snapshot);
     } catch (e) {
       console.error('[blue-fish-desktop-helper] tray refresh failed:', String(e && e.message ? e.message : e));
     }
   }
 
+  function destroy() {
+    if (menu) {
+      menu.close();
+      menu = null;
+    }
+    if (!tray) return;
+    try {
+      tray.destroy();
+    } catch (e) {
+      console.error('[blue-fish-desktop-helper] tray destroy failed:', String(e && e.message ? e.message : e));
+    }
+    tray = null;
+  }
+
   return {
     start: startTray,
-    refresh: refreshTray,
-    exists: () => tray !== null,
-    destroy() {
-      if (!tray) return;
-      try {
-        tray.destroy();
-      } catch (e) {
-        console.error('[blue-fish-desktop-helper] tray destroy failed:', String(e && e.message ? e.message : e));
-      }
-      tray = null;
-    },
+    refresh,
+    exists: () => !!tray,
+    destroy,
+    snapshot: buildSnapshot,
+    togglePet,
+    toggleObs,
+    quit: quitApp,
   };
 }
 
