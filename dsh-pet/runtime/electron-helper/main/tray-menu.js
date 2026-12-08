@@ -43,13 +43,16 @@ function createTrayMenu({ BrowserWindow, ipcMain, screen, dpi, helperDir, getSna
 
   const sizeFor = (snapshot) => {
     const scale = uiScale();
-    const height = 152 + snapshot.pets.length * 44 + (snapshot.canQuit ? 40 : 0);
+    // 高度按 tray-menu.html 实测：卡片边距/标题/分隔线/窗口模式行固定 115，每只宠物 42，退出 40。
+    // 尺寸多给会让整块卡片悬在托盘上方（多出的透明区还会吞点击），少给则压出滚动条；
+    // 末尾 2px 只是吸收缩放取整的亚像素误差，卡片本来就贴窗口底，这点余量落在列表里。
+    const height = 117 + snapshot.pets.length * 42 + (snapshot.canQuit ? 40 : 0);
     return { width: Math.round(244 * scale), height: Math.round(Math.min(560, height) * scale) };
   };
 
   const clamp = (value, min, max) => Math.min(Math.max(value, min), Math.max(min, max));
 
-  /** 贴托盘图标上方；上方不够就落到下方。图标被收进溢出区时按光标位置兜底。 */
+  /** 贴托盘图标上方、图标居窗口水平中线；上方不够就落到下方。图标被收进溢出区时按光标位置兜底。 */
   function positionFor(size, anchor) {
     const scale = uiScale();
     const usable =
@@ -59,7 +62,7 @@ function createTrayMenu({ BrowserWindow, ipcMain, screen, dpi, helperDir, getSna
     const display = screen.getDisplayMatching ? screen.getDisplayMatching(usable) : screen.getPrimaryDisplay();
     const area = display.workArea || display.bounds;
     const margin = Math.round(8 * scale);
-    let x = Math.round(usable.x + usable.width - size.width);
+    let x = Math.round(usable.x + usable.width / 2 - size.width / 2);
     let y = Math.round(usable.y - size.height - 4);
     if (y < area.y + margin) y = Math.round(usable.y + usable.height + 4);
     return {
