@@ -6,7 +6,7 @@
  */
 import type { EncodedImage } from '../../shared/chat/encode.ts';
 import type { Pet } from '../../shared/types.ts';
-import type { ChatMessageView, ChatRound, OrphanHistory } from './api.ts';
+import type { ChatMessageView, ChatRound, CurrentModel, OrphanHistory } from './api.ts';
 
 /** 面板的全部可渲染字段；一次性替换，避免多个 useState 各提交一半。 */
 export interface PanelData {
@@ -41,6 +41,8 @@ export interface PanelData {
   readonly speaking: { readonly ts: number; readonly phase: 'loading' | 'playing' | 'failed' } | null;
   /** 头像地址的破缓存版本号：打开面板与刷新时换一个，浏览器才会重新取图（换过头像后尤其需要）。 */
   readonly avatarVersion: number;
+  /** 当前「对话」连接的模型（`GET /models` 的 current）；null = 还没取到 / 没接入模型。 */
+  readonly currentModel: CurrentModel | null;
 }
 
 /** 需要二次确认的破坏性操作：用面板内的确认条，不用浏览器原生 `confirm`。 */
@@ -56,6 +58,8 @@ export interface ChatPanelState extends PanelData {
   readonly showOlder: () => void;
   readonly petName: string;
   readonly assetRoot: string;
+  /** 标题栏显示的模型名：该宠物单独指定的 chatModel，或当前连接的模型。 */
+  readonly modelName: string;
   /** 当前条目保留的轮数（`chatMemoryRounds`）；配置里没有时不画记忆边界线。 */
   readonly memoryRounds: number | undefined;
   /** 历史确实多于记忆轮数、画得出那条线；为假时「记忆线」按钮置灰。 */

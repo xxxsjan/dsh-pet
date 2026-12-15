@@ -184,6 +184,12 @@ describe('/models 路由 —— 设置页「AI 模型」下拉框的数据源', 
     assert.deepEqual(body.providers[1].models, []);
   });
 
+  test('顺带返回当前对话连接的模型（控制台标题栏的模型名）', async () => {
+    const r = await call('/blue-fish/models');
+    const body = JSON.parse(r.body) as { current: { provider: string; model: string } };
+    assert.deepEqual(body.current, { provider: 'no-such-provider', model: 'x' });
+  });
+
   test('非 GET → 405（只读端点）', async () => {
     const r = await call('/blue-fish/models', 'POST');
     assert.equal(r.status, 405);

@@ -5,7 +5,7 @@
  * @module dsh-pet/src/client/chat/effects
  */
 import { getStateSnapshot, subscribeStateSnapshot } from '../state-service.ts';
-import { fetchChatConfig, fetchOrphans } from './api.ts';
+import { fetchChatConfig, fetchCurrentModel, fetchOrphans } from './api.ts';
 import { INPUT_MAX_HEIGHT } from './metrics.ts';
 import type { ChatPanelRuntime } from './runtime.ts';
 import type { PanelData } from './types.ts';
@@ -38,8 +38,13 @@ export function createChatEffects(rt: ChatPanelRuntime): (input: ChatEffectsInpu
     useEffect(() => {
       void (async () => {
         try {
-          // 孤儿历史与配置一起拉：配置里还带着每个条目的记忆轮数（记忆边界线要用）
-          const [config, orphans] = await Promise.all([fetchChatConfig(), fetchOrphans().catch(() => [])]);
+          // 孤儿历史与配置一起拉：配置里还带着每个条目的记忆轮数（记忆边界线要用）；
+          // 当前连接的模型只为标题栏展示，取不到不算致命（返回 null）。
+          const [config, orphans, currentModel] = await Promise.all([
+            fetchChatConfig(),
+            fetchOrphans().catch(() => []),
+            fetchCurrentModel(),
+          ]);
           const first = config.pets[0]?.id ?? '';
           patch({
             pets: config.pets,
@@ -47,6 +52,7 @@ export function createChatEffects(rt: ChatPanelRuntime): (input: ChatEffectsInpu
             personas: config.personaByPet,
             petId: first,
             orphans,
+            currentModel,
           });
           await reload(first);
         } catch (error) {

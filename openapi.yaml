@@ -2244,12 +2244,23 @@ paths:
               schema:
                 oneOf:
                   - type: object
-                    required: [providers]
+                    required: [providers, current]
                     properties:
                       providers:
                         type: array
                         items:
                           $ref: "#/components/schemas/Provider"
+                      current:
+                        type: object
+                        description: |
+                          当前「对话」连接的模型（每只宠物单独指定的 `chatModel` 会覆盖它）。
+                          `model` 为空串表示还没配置模型。
+                        required: [provider, model]
+                        properties:
+                          provider:
+                            type: string
+                          model:
+                            type: string
                   - $ref: "#/components/schemas/FailureResponse"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"

@@ -168,7 +168,8 @@ describe('插件宿主半边在独立模式下跑起来了', () => {
   test('/models 是空清单（独立模式没有 llm 服务，但不报错、不静默失败）', async () => {
     const response = await get('/blue-fish/models');
     assert.equal(response.status, 200);
-    assert.deepEqual(response.json(), { providers: [] });
+    // current 是控制台对话标题栏的模型名来源：没接入模型时两段都是空串（界面显示「未配置模型」）
+    assert.deepEqual(response.json(), { providers: [], current: { provider: '', model: '' } });
   });
 
   test('/config/meta 的路径口径与 options.configPathsFor 完全一致（镜像不得漂移）', async () => {

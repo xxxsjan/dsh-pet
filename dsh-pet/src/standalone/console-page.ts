@@ -369,7 +369,7 @@ export function consolePage(): string {
 <nav class="dockBar" aria-label="功能入口"><button type="button" class="chatEntry" id="chat-open" aria-label="打开对话窗口" title="对话"><svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.4h10a1.1 1.1 0 0 1 1.1 1.1v5.6A1.1 1.1 0 0 1 13 11.2H8.2L5 13.6v-2.4H3a1.1 1.1 0 0 1-1.1-1.1V4.5A1.1 1.1 0 0 1 3 3.4Z"/></svg></button><span class="dockStatus" id="console-status" role="status" aria-live="polite"></span></nav>
 <div class="chatMask" id="chat-dialog" hidden>
 <div class="chatDialog" role="dialog" aria-modal="true" aria-labelledby="chat-dialog-title">
-<div class="chatHead"><h2 class="chatTitle" id="chat-dialog-title">对话</h2><button type="button" class="chatClose" id="chat-close" aria-label="关闭对话窗口"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+<div class="chatHead"><div class="chatHeadLead"><h2 class="chatTitle" id="chat-dialog-title">对话</h2><span class="chatModelTag" id="chat-model-tag" hidden></span></div><button type="button" class="chatClose" id="chat-close" aria-label="关闭对话窗口"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
 <div class="chatBody" id="pet-chat-root"></div>
 </div>
 </div>
@@ -4652,6 +4652,20 @@ export const consoleScript = `
       });
     }
 
+    // 标题栏「对话」旁的模型名：面板（chat-panel.js）算出该宠物实际会用的模型后经事件广播过来，
+    // 空串（没接入模型）时收起标签，只留标题。
+    var modelTagNode = byId('chat-model-tag');
+    function showChatModel(model) {
+      if (!modelTagNode) return;
+      var text = String(model || '').trim();
+      modelTagNode.textContent = text;
+      modelTagNode.hidden = text === '';
+    }
+    window.addEventListener('pet-chat:model', function (event) {
+      showChatModel(event && event.detail ? event.detail.model : '');
+    });
+    if (modelTagNode && typeof window.__petChatModel === 'string') showChatModel(window.__petChatModel);
+
     // ===== 直播间窗口：平台由控制台入口选定，中间是该平台配置，底部一键开始监听（弹幕在弹幕小窗里看） =====
     var LIVE_PLATFORMS = ['dm', 'xs', 'ks', 'bl'];
     var liveNames = { dm: '抖音', xs: '小红书', ks: '快手', bl: 'B站' };
@@ -5523,7 +5537,10 @@ html[data-theme=dark] .chatEntry:hover{background:rgba(10,132,255,.20)}
 --dsw-font-s-14:14px/1.55 var(--font);--dsw-font-xxs-12:12px/1.5 var(--font);--dsw-font-xxxs-11:11px/1.5 var(--font);
 --ds-transition-duration-fast:.13s;--ds-ease-in-out:cubic-bezier(.4,0,.2,1)}
 .chatHead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--border);flex:none}
-.chatTitle{margin:0;font-size:16px;font-weight:650}
+.chatHeadLead{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 auto}
+.chatTitle{margin:0;font-size:16px;font-weight:650;flex:none}
+.chatModelTag{display:inline-block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:20px;padding:0 8px;border-radius:999px;border:1px solid var(--border);background:var(--bg-card);color:var(--label-secondary)}
+.chatModelTag[hidden]{display:none}
 .chatClose{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:10px;border:1px solid var(--border);background:var(--bg-card);color:var(--label-secondary);cursor:pointer;padding:0}
 .chatClose:hover{color:var(--primary);border-color:var(--primary)}
 .chatBody{flex:1 1 auto;min-height:0;display:flex}

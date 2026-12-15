@@ -7,6 +7,7 @@
  */
 import { parseStateWaitQuery } from '../state.ts';
 import { type RouteResult } from '../http.ts';
+import { currentModel, type ModelRef } from '../model-selection.ts';
 import { HOST_WORK_STATUS_STATES, TASK_TEXT_MAX, type HostWorkStatusState } from '../work-status.ts';
 import type { PetRouteDeps, RouteInput } from './types.ts';
 import { failResult, invalidJson, methodNotAllowed, okResult, payloadTooLarge } from './result.ts';
@@ -21,6 +22,7 @@ export async function handleStateRoutes(deps: PetRouteDeps, input: RouteInput): 
   // 一个实时路由都没注册时回落到 listConfigurableProviders，免得下拉框空着。
   if (rest === 'models') {
     if (method !== 'GET') return methodNotAllowed();
+    const modelSelection = currentModel(ctx as unknown as { agentDefaultModel?: { currentSelection(): ModelRef } });
     try {
       const llm = ctx.llm as
         | {
@@ -52,7 +54,15 @@ export async function handleStateRoutes(deps: PetRouteDeps, input: RouteInput): 
           return { ...p, models };
         }),
       );
-      return okResult({ providers: catalog });
+      return okResult({
+        providers: catalog,
+        // 当前对话实际会用的模型（独立模式下就是设置页「模型连接」里填的那个）。
+        // 每只宠物单独指定的 chatModel 会覆盖它，由调用方自己判断；这里只报「连接的是哪个」。
+        current: {
+          provider: String(modelSelection?.provider ?? ''),
+          model: String(modelSelection?.model ?? ''),
+        },
+      });
     } catch (e) {
       // 模型目录取不到是依赖不可用（宿主没提供 llm 适配器 / 全部列模型失败），不是传输层故障
       return failResult('generate-error', e instanceof Error ? e.message : String(e));

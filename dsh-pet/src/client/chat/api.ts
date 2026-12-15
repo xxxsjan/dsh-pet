@@ -159,6 +159,36 @@ export interface ChatConfig {
   readonly personaByPet: Readonly<Record<string, string>>;
 }
 
+/** 当前「对话」连接的模型（`GET /models` 的 `current`）。 */
+export interface CurrentModel {
+  /** 服务商路由 id。 */
+  readonly provider: string;
+  /** 模型 id；空串 = 还没配置模型。 */
+  readonly model: string;
+}
+
+/**
+ * 读当前连接的模型（标题栏展示用）。
+ *
+ * 只读、失败不致命：拿不到就返回 null，标题栏不显示模型名即可，不该拖垮整块对话面板。
+ * 每只宠物在配置里单独指定 `chatModel` 时以宠物那份为准（见 ./model-label）。
+ *
+ * @returns 当前服务商与模型；请求失败、业务失败或形状不对时返回 null。
+ */
+export async function fetchCurrentModel(): Promise<CurrentModel | null> {
+  try {
+    const res = await fetch(ROUTE_PATH + '/models', { cache: 'no-store' });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { ok?: unknown; current?: unknown } | null;
+    if (!body || body.ok === false) return null;
+    const current = body.current as { provider?: unknown; model?: unknown } | undefined;
+    if (!current || typeof current !== 'object') return null;
+    return { provider: String(current.provider ?? ''), model: String(current.model ?? '') };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * 一只宠物实际在用的人设正文。
  *

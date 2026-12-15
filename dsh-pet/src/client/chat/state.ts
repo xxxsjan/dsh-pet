@@ -16,6 +16,7 @@ import {
 } from './api.ts';
 import { createHistoryActions, createSendActions, createShellActions } from './actions.ts';
 import { createChatEffects } from './effects.ts';
+import { chatModelLabel } from './model-label.ts';
 import type { ChatPanelRuntime } from './runtime.ts';
 import type { ChatPanelState, PanelData } from './types.ts';
 
@@ -43,6 +44,7 @@ const INITIAL: PanelData = {
   personaOpen: false,
   speaking: null,
   avatarVersion: 0,
+  currentModel: null,
 };
 
 /**
@@ -98,6 +100,7 @@ export function createPetChatState(rt: ChatPanelRuntime): () => ChatPanelState {
       hasOlder: allRounds.length > rounds.length,
       petName: pet?.name || '宠',
       assetRoot: pet?.assetRoot ?? '',
+      modelName: chatModelLabel(pet, data.currentModel),
       memoryRounds,
       hasMemoryLine: memoryBoundaryIndex(allRounds.length, memoryRounds) !== null,
       jumpToMemory: () => {

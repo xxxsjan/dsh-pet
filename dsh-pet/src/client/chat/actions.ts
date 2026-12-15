@@ -11,6 +11,7 @@ import {
   clearOrphans as clearOrphansApi,
   deleteRounds,
   fetchChatConfig,
+  fetchCurrentModel,
   fetchOrphans,
   sendMessage,
   type DeleteResult,
@@ -169,7 +170,11 @@ export function createShellActions(deps: ShellDeps): {
   const refresh = (): void => {
     void (async () => {
       try {
-        const [config, orphans] = await Promise.all([fetchChatConfig(), fetchOrphans().catch(() => [])]);
+        const [config, orphans, currentModel] = await Promise.all([
+          fetchChatConfig(),
+          fetchOrphans().catch(() => []),
+          fetchCurrentModel(),
+        ]);
         const { petId } = ports.read();
         const nextPetId = config.pets.some((one) => one.id === petId) ? petId : (config.pets[0]?.id ?? '');
         ports.patch({
@@ -178,6 +183,7 @@ export function createShellActions(deps: ShellDeps): {
           personas: config.personaByPet,
           orphans,
           petId: nextPetId,
+          currentModel,
           // 刷新是「以磁盘为准重读」：头像也换一版，否则刚上传的图还挂在浏览器缓存里。
           avatarVersion: Date.now(),
           error: '',

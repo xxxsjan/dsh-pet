@@ -602,6 +602,11 @@ test('对话入口：底部 Dock 里的图标按钮 + 弹窗即对话窗口，�
   assert.match(consoleScript, /event\.key === 'Escape'/, 'Esc 应能关闭弹窗');
   assert.match(consoleScript, /event\.target === chatDialog/, '点遮罩空白处应能关闭弹窗');
   assert.match(consoleScript, /\.pet-chat-input/, '打开弹窗应把焦点交给输入框');
+  // 标题栏「对话」后显示当前模型名：名字由面板算出并广播，控制台只负责贴到标签上
+  assert.match(html, /id="chat-model-tag" hidden/, '标题旁应有模型名标签（默认收起）');
+  assert.match(consoleScript, /addEventListener\('pet-chat:model'/, '应监听面板广播的模型名');
+  assert.match(consoleScript, /__petChatModel/, '面板还没广播过时用全局兜底');
+  assert.match(styles, /\.chatModelTag\{/, '模型名标签应有自己的样式');
   // Dock 悬浮底部居中；独立直播间窗口里不显示这套入口
   assert.match(styles, /\.dockBar\{position:fixed/, 'Dock 应固定悬浮在视口底部');
   assert.match(styles, /body\.live-standalone \.dockBar\{display:none/, '独立直播间模式应隐藏 Dock');
