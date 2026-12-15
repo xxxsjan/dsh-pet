@@ -34,7 +34,7 @@ const settingsPage = settingsPageFn();
 
 export { settingsPage, settingsStyle };
 
-/** 头像长边上限：与 client/settings/avatar-upload.ts 的 AVATAR_MAX_SIDE 对齐；页面脚本 import 不到，由测试钉住。 */
+/** 头像长边上限：前端按它等比缩小后再上传（宿主只校验预算，不重编码）。 */
 export const AVATAR_MAX_SIDE_PX = 512;
 
 /** 整页脚本：公共层 + 控件 + 头像 + 宠物/全局/AI 三个面板 + 模型选择 + 抖音弹幕 + 启动。 */

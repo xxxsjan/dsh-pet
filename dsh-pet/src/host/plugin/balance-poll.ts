@@ -10,7 +10,6 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PACKAGE_ROOT } from '../paths.ts';
 import { queryBalance } from '../balance/index.ts';
-import { credentialRef } from '@deepseek-ai/dsh-credentials';
 import type { ChatMemory } from './chat-memory.ts';
 import type { HostSetup } from './setup.ts';
 import type { HostContext } from './context.ts';
@@ -77,16 +76,12 @@ export function createBalancePoll(deps: BalancePollInput) {
     const mark = <T>(v: T): T | (T & { manual: true }) => (manual ? { ...v, manual: true } : v);
     try {
       // 独立模式自己选余额服务商、自己持密钥：它的 provider 不是聊天用的那个，
-      // 也不能经 DSH 的 credential store 解析，所以优先走 standaloneAi 交出来的凭证。
+      // 也没有 DSH 的 credential store 可解析——密钥只来自设置页。
       const standalone = standaloneAiBalance();
       const provider = standalone?.provider || ctx.agentDefaultModel.currentSelection().provider;
       const result = await queryBalance(
         provider,
-        async (ref) => {
-          if (standalone?.apiKey) return standalone.apiKey;
-          const rc = await ctx.credentials.resolve(credentialRef(ref));
-          return rc?.value;
-        },
+        async () => standalone?.apiKey,
         // `deepseek-account`（免费额度 / 平台登录）没有 API Key：它的凭证是 DSH 账号服务
         // 持有的授权记录，只能经 getBalance 查询。账号服务是可选服务（软取，不放进 inject）
         // ——没装账号插件时它不在场，此时该路由报 credential-missing 而不是崩。

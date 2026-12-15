@@ -42,8 +42,6 @@ let savedHome: string | undefined;
 let savedElectron: string | undefined;
 /** apply() 注册的全部 effect 释放函数（after 里调用：否则常驻定时器会让测试进程不退出） */
 const disposers: Array<() => void> = [];
-/** apply() 通过 ctx.provide 挂出去的服务（宿主半侧的对外 Cordis 面） */
-const provided = new Map<string, unknown>();
 
 /** 最小响应桩：writeHead 记状态码，Writable 收集 body（sendFile 经 pipe 写入） */
 class FakeRes extends Writable {
@@ -104,14 +102,8 @@ before(() => {
         /* 源码形态下内置配置不可达，refreshDesktop 会抛给调用方——这里吞掉，不影响路由注册 */
       }
     },
-    // 对外 Cordis 服务（第三方注册余额查询）：与 DSH 一致，provide 返回释放函数
-    provide: (name: string, value: unknown) => {
-      provided.set(name, value);
-      return noop;
-    },
-    on: () => noop,
+    // 对外服务通道已随插件形态移除，只保留路由注册与日志
     webServer: { register: (spec: { handler: typeof handler }) => ((handler = spec.handler), noop) },
-    commands: { register: () => noop },
     logger: { warn: () => {}, info: () => {}, debug: () => {}, error: () => {} },
     // 固定返回一个"没登记余额接口"的服务商：POST /balance 的路径因此是确定的
     // （matchBalanceProvider 不命中 → S 里写 ok:false/unsupported，而不是靠抛错走到 fetch-error）
@@ -452,11 +444,7 @@ describe('/position + /throw —— 位置与抛掷指令（POST 写入端点）
   });
 
   test('配置不可达时不静默：显式 ok:false/generate-error（不假装已挪位 / 已抛出）', async () => {
-    const pos = await call(
-      '/blue-fish/position?pet=main',
-      'POST',
-      JSON.stringify({ x: 0.5, y: 0.5, mode: 'spring' }),
-    );
+    const pos = await call('/blue-fish/position?pet=main', 'POST', JSON.stringify({ x: 0.5, y: 0.5, mode: 'spring' }));
     assert.equal(pos.status, 200);
     const posBody = JSON.parse(pos.body) as { ok: boolean; reason: string };
     assert.equal(posBody.ok, false, '读不到配置绝不能回 ok:true——否则调用方以为宠物已经挪过去了');
@@ -835,38 +823,6 @@ describe('/work-status —— 外部写入工作状态', () => {
       JSON.stringify({ state: 'working', task: 'x'.repeat(9000) }),
     );
     assert.equal(big.status, 413);
-  });
-});
-
-describe('对外 Cordis 服务 —— 第三方注册余额查询', () => {
-  interface BalanceApi {
-    register: (def: { id: string; fetch: (ctx: { provider: string }) => Promise<unknown> }) => () => void;
-    list: () => { builtin: string[]; external: string[] };
-  }
-  const api = (): BalanceApi => {
-    const value = provided.get('petApi7340') as { balance?: BalanceApi } | undefined;
-    assert.ok(value?.balance, 'apply() 必须挂出 petApi7340.balance');
-    return value.balance;
-  };
-
-  test('挂出的是 register + list（没有 unregister：注销走 register 的返回值）', () => {
-    const balance = api() as unknown as Record<string, unknown>;
-    assert.equal(typeof balance.register, 'function');
-    assert.equal(typeof balance.list, 'function');
-    assert.equal('unregister' in balance, false);
-  });
-
-  test('通过服务注册后 list 可见，调用 disposer 后消失', () => {
-    const dispose = api().register({
-      id: 'route-test-plugin',
-      fetch: async ({ provider }) => ({ ok: true, provider, shape: 'points', data: { unit: '积分', total: '1' } }),
-    });
-    try {
-      assert.ok(api().list().external.includes('route-test-plugin'));
-    } finally {
-      dispose();
-    }
-    assert.equal(api().list().external.includes('route-test-plugin'), false);
   });
 });
 

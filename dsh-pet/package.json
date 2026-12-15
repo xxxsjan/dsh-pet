@@ -6,13 +6,11 @@
   "icon": "assets/logo.png",
   "keywords": [
     "dsh",
-    "dsh-plugin",
     "deepseek-harness",
     "desktop-pet",
     "pet",
     "floating-widget",
     "web-ui",
-    "cordis",
     "react"
   ],
   "homepage": "https://github.com/PC2005-cloud/dsh-pet#readme",
@@ -27,35 +25,17 @@
     "=============== dsh-pet 包清单说明 ===============",
     "private: true —— 本仓库不以 npm 包形态发布；仅本地/源码安装",
     "type: module —— 本包是 ESM",
-    "main: lib/index.js —— 宿主半侧入口（Cordis 插件：name/inject/apply）",
-    "icon —— 插件图标（DSH 插件管理页显示）：相对 package.json 的图片路径，只认 svg/png/jpg/jpeg/webp，≤256 KiB，realpath 后必须留在包目录内；读取方是 dsh-app-boot 的 iconOf，会内联成 base64 data URL 塞进 meta.icon",
-    "exports['./client'] —— 浏览器半侧入口，DSH 模块系统按它提供 /plugins/dsh-pet/client.js",
-    "dsh.bundle.patch —— 声明本包是 bundle，patch 文件是 cordis.patch.yml（安装后自动进层栈）",
-    "dsh.client —— 声明浏览器半侧的注入依赖和平台（web）",
-    "dsh.compatibility.dshReleases —— 对官方 DSH 完整版本逐项声明 compatible/incompatible/unknown；只写宽泛范围不算证据，商城最新三版至少需要一个 compatible。列表只保最新三版，新增一版就删最旧一版：DSH 自己只按 engines.dsh 与 peerDependencies 判定能不能装，这份列表不进安装闸门，无限叠加只会变成维护负担",
+    "main: lib/app.js —— 默认入口是单进程 Electron 独立应用（不再作为 DSH 插件分发）",
     "scripts.build —— 构建完整产物（node scripts/prepare.js）。克隆后手动跑一次",
-    "bin.dsh-pet-standalone —— 独立模式 CLI（构建产物 lib/standalone.js）：不打开 DSH 直接跑桌宠，把插件的宿主半边跑在伪 ctx 上；tsdown 的第二个入口负责构建，源码见 src/standalone/",
-    "peerDependencies —— 运行时由宿主（DSH）提供的模块，本包不打包它们",
+    "bin.dsh-pet-standalone —— 独立模式 CLI（构建产物 lib/standalone.js）：不打开浏览器/窗口直接跑桌宠；tsdown 负责构建，源码见 src/standalone/",
+    "peerDependencies —— 空：运行时不再依赖任何宿主包，全部依赖都在 dependencies / devDependencies 里",
     "engines —— Node.js 兼容下限（由运行依赖 @electron/get@5.1.0 的 engines 决定）",
     "================================================"
   ],
   "type": "module",
-  "main": "lib/index.js",
+  "main": "lib/app.js",
   "bin": {
     "dsh-pet-standalone": "lib/standalone.js"
-  },
-  "exports": {
-    ".": {
-      "types": "./lib/types/index.d.ts",
-      "default": "./lib/index.js"
-    },
-    "./client": {
-      "types": "./lib/types/client/index.d.ts",
-      "default": "./lib/client.js"
-    },
-    "./src/*": "./src/*",
-    "./cordis.patch.yml": "./cordis.patch.yml",
-    "./package.json": "./package.json"
   },
   "scripts": {
     "watch": "tsdown --watch",
@@ -96,38 +76,6 @@
     "protobufjs": "^8.8.1",
     "ws": "^8.22.1",
     "zod": "4.6.7"
-  },
-  "dsh": {
-    "bundle": {
-      "patch": "./cordis.patch.yml"
-    },
-    "compatibility": {
-      "dshReleases": {
-        "0.2.1-rc.2": "compatible",
-        "0.2.1-rc.3": "compatible",
-        "0.2.2-alpha.2": "compatible"
-      }
-    },
-    "client": {
-      "inject": [
-        "@deepseek-ai/dsh-client-connection"
-      ],
-      "platform": "web"
-    }
-  },
-  "peerDependencies": {
-    "@deepseek-ai/cordis": "^4.0.4",
-    "@deepseek-ai/dsh-agent-default-model": "^0.2.0-rc.1",
-    "@deepseek-ai/dsh-client-connection": "^0.2.0-rc.1",
-    "@deepseek-ai/dsh-client-ui-primitives": "^0.2.0-rc.1",
-    "@deepseek-ai/dsh-client-ui-slots": "^0.2.0-rc.1",
-    "@deepseek-ai/dsh-commands": "^0.2.0-rc.1",
-    "@deepseek-ai/dsh-credentials": "^0.2.0-rc.1",
-    "@deepseek-ai/dsh-home-paths": "^0.2.0-rc.1",
-    "@deepseek-ai/dsh-host-webserver": "^0.2.0-rc.1",
-    "@deepseek-ai/dsh-llm": "^0.2.0-rc.1",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

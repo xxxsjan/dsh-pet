@@ -10,7 +10,7 @@
 export interface AvatarScriptConsts {
   /** 头像读取地址（来自 shared/avatar.ts 的 LOGO_URL）。 */
   readonly logoUrl: string;
-  /** 长边上限（来自 client/settings/avatar-upload.ts 的 AVATAR_MAX_SIDE）。 */
+  /** 长边上限（来自 settings-page.ts 的 AVATAR_MAX_SIDE_PX）。 */
   readonly maxSide: number;
 }
 

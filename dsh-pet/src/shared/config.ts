@@ -7,11 +7,8 @@
  */
 import type { Animations, FontConfig, ModelSelection, Pet, PetDisplay, PhysicsParams, Weights } from './types.ts';
 
-/** 显示位置白名单。 */
+/** 显示位置白名单。`web` 是历史档（浏览器半侧已移除），保留以便老配置仍能读入。 */
 export const PET_DISPLAYS: PetDisplay[] = ['web', 'desktop', 'both', 'none'];
-
-/** 该宠物是否参与浏览器半侧渲染。 */
-export const isWebVisible = (display: PetDisplay): boolean => display === 'web' || display === 'both';
 
 /** 该宠物是否参与桌面模式（Electron 透明窗）渲染。 */
 export const isDesktopVisible = (display: PetDisplay): boolean => display === 'desktop' || display === 'both';

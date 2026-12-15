@@ -47,9 +47,12 @@ function createTray({
 }) {
   const isDesktopDisplay = (display) => display === 'desktop' || display === 'both';
 
-  /** 翻转「桌面位」：both↔web、desktop↔none——浏览器位保持不动，因此不制造新的单向门 */
-  const toggleDisplay = (display) =>
-    display === 'both' ? 'web' : display === 'web' ? 'both' : display === 'desktop' ? 'none' : 'desktop';
+  /**
+   * 翻转「显示」：勾着的（desktop / both）取消 → `none`；其余（none，以及历史配置里的 `web`）
+   * → `desktop`。浏览器半侧已移除，所以不再有「只留浏览器」这一档——写回 `web` 只会让宠物
+   * 从桌面消失，看着像坏了。
+   */
+  const toggleDisplay = (display) => (isDesktopDisplay(display) ? 'none' : 'desktop');
 
   let tray = null;
   let menu = null;

@@ -10,8 +10,7 @@
  *
  * 本文件钉住跨半侧契约（两半各自构建、无法互相 import，只能读源码断言）：
  *   ① 宿主有 POST /reload 路由，且它调用的正是 syncDesktop()，且不写任何配置文件；
- *   ② 桌面端菜单项与宿主路由名一致（从桌面源码抽出路由名再回查宿主：改名漏改一侧即失败）；
- *   ③ 浏览器端不得注入该项。
+ *   ② 桌面端菜单项与宿主路由名一致（从桌面源码抽出路由名再回查宿主：改名漏改一侧即失败）。
  *
  * 用 Node 内置 test runner（node:test），不引入任何 npm 依赖。
  */
@@ -36,7 +35,6 @@ const sprite = [
     readSource('../../runtime/electron-helper/sprite/' + name),
   ),
 ].join('\n');
-const clientPet = readSource('../client/pet.ts');
 const menu = readSource('../shared/menu.ts') + readSource('../shared/menu/types.ts');
 
 describe('桌面端「重载配置」—— 菜单 → 宿主重启 Helper', () => {
@@ -65,7 +63,8 @@ describe('桌面端「重载配置」—— 菜单 → 宿主重启 Helper', () 
   });
 
   test('浏览器端不注入该项：网页刷新即可，重载是桌面专属', () => {
-    assert.ok(!/action: 'reload'/.test(clientPet), '浏览器端不得有 reload 菜单项（它会重启整个桌面 Helper）');
+    // 浏览器半侧已随插件形态移除，这里只保留桌面壳的正面断言（菜单项存在 + 有分支）。
+    assert.ok(/action: 'reload'/.test(sprite), 'reload 只应由桌面壳注入');
   });
 
   test('requestRestart 是唯一的重启入口：四个写接口与「重载配置」都走它', () => {

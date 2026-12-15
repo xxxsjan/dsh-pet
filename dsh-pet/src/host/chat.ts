@@ -10,7 +10,7 @@
  * @module dsh-pet/src/host/chat
  */
 
-import { BlockAssembler, createAssistantMessage, createUserMessage, ReasoningEffortId } from '@deepseek-ai/dsh-llm';
+import { BlockAssembler, createAssistantMessage, createUserMessage, ReasoningEffortId } from './llm-messages.ts';
 import { actionInstruction, extractChatAction } from './chat-action.ts';
 import type { PetImageRef } from './image-attachment.ts';
 import { PET_CALL_IDENTITY, noTextReason } from './llm-call.ts';

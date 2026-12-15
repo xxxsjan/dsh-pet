@@ -1,18 +1,15 @@
 /**
  * 宿主环境装配：日志出口、用户目录、配置路径与进程内 store。
  *
- * 只创建对象、算路径、注册可选服务，不启动任何循环，也不碰网络；
- * 需要 ctx 的两处（日志收尾 effect、petApi7340 服务）一并在这里注册。
+ * 只创建对象、算路径，不启动任何循环，也不碰网络；
+ * 需要 ctx 的只有日志收尾 effect（随应用退出自动清理）。
  * 必须始终成立：日志只创建一次——复用到 standalone 挂上的 logger 时不得再建第二个。
  * @module dsh-pet/src/host/plugin/setup
  */
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { resolveDshHome } from '@deepseek-ai/dsh-home-paths';
+import { dshHomeDir } from '../helper-process.ts';
 import { petUserRootForHome } from '../pet-user-root.ts';
-import { listBalanceProviders, registerBalanceProvider } from '../balance/index.ts';
-import { listVoiceProviders, registerVoiceProvider } from '../voice/registry.ts';
-import { listSpeechProviders, registerSpeechProvider } from '../voice/speech-registry.ts';
 import { migrateUserConfig, type ConfigPaths } from '../config.ts';
 import { createFileLogger, isFileLogger, setDefaultLogger, type FileLogger, type LoggerLike } from '../log-file.ts';
 import { MenuRegistry } from '../menu.ts';
@@ -24,14 +21,12 @@ import { VoiceUtteranceStore } from '../voice/utterance.ts';
 import { WorkStatusStore } from '../work-status.ts';
 import type { StandaloneWhisperPolicy } from '../whisper-policy.ts';
 
-/** 装配期需要的宿主上下文：只有 logger / effect / provide 三处能力。 */
+/** 装配期需要的宿主上下文：只有 logger / effect 两处能力。 */
 export interface HostSetupContext {
   /** 宿主日志（可能已被 standalone 换成文件 logger）。 */
   readonly logger?: LoggerLike;
-  /** 注册随插件卸载自动清理的副作用。 */
+  /** 注册随进程退出自动清理的副作用。 */
   effect(setup: () => (() => void) | void, label: string): void;
-  /** 对外提供 Cordis 服务。 */
-  provide(name: string, value: unknown): void;
 }
 
 /** 独立模式余额查询要用的服务商与密钥（由 standalone 的 standaloneAi 服务提供）。 */
@@ -89,10 +84,10 @@ export interface HostSetup {
  */
 export function createHostSetup(ctx: HostSetupContext): HostSetup {
   // 用户数据根：默认 ~/.blue-fish；自定义 DSH_HOME 时为 $DSH_HOME/blue-fish（不迁旧目录）。
-  const dshHome = resolveDshHome();
+  const dshHome = dshHomeDir();
   const userRoot = petUserRootForHome(dshHome);
 
-  // 统一日志出口（单文件、按大小截断，见 ./log-file）：桌面版 DSH 没有控制台，ctx.logger 只写
+  // 统一日志出口（单文件、按大小截断，见 ./log-file）：桌面版没有控制台，ctx.logger 只写
   // stdout 等于把排障信息丢掉；base 保留终端输出。
   // standalone 已把自己的文件 logger 挂在 ctx.logger 上时必须复用，否则两个 logger 各自的缓冲
   // 与截断会写同一个文件、互相踩。
@@ -109,7 +104,7 @@ export function createHostSetup(ctx: HostSetupContext): HostSetup {
   // 纯模块（./config、./chat、./whisper）拿不到 ctx.logger，用这个默认出口落盘
   setDefaultLogger(log);
 
-  // 只在自己创建时负责收尾：复用的 logger 归 standalone/app 生命周期管，插件卸载不该把它关掉。
+  // 只在自己创建时负责收尾：复用的 logger 归 standalone/app 生命周期管，退出时不该由这里关掉。
   if (!reusedLog) {
     ctx.effect(
       () => () => {
@@ -121,11 +116,10 @@ export function createHostSetup(ctx: HostSetupContext): HostSetup {
   }
 
   /**
-   * 软取宿主提供的可选服务（DSH 的 `ctx.get(name, required)` 语义：缺失返回 undefined，不抛）。
+   * 软取宿主上下文上的可选能力：缺失返回 undefined，不抛。
    *
-   * 不能直接读 `ctx.xxx`：DSH 的 ctx 是严格 getter，读未写进 inject 的服务会抛异常而非返回 undefined
-   * ——独立模式独有的 standaloneAi / shutdownApp 都没进 inject，裸读会让碎碎念 tick 每拍抛错、
-   * /quit 回 500 而不是 {canQuit:false}。测试里的 fake ctx 没有 get，回落成属性读取即可。
+   * 不能直接读 `ctx.xxx`：假 ctx 与整理过的上下文都没有这些字段，裸读会让碎碎念 tick 每拍抛错、
+   * /quit 回 500 而不是 {canQuit:false}。没有 get 时回落成属性读取即可。
    */
   const optionalService = (name: string): unknown => {
     const get = (ctx as { get?: (n: string, required?: boolean) => unknown }).get;
@@ -133,11 +127,11 @@ export function createHostSetup(ctx: HostSetupContext): HostSetup {
     return (ctx as unknown as Record<string, unknown>)[name];
   };
 
-  /** 独立模式的碎碎念授权策略（可选能力）：DSH 宿主里是 undefined → 回落到只看 pet.whisperEnabled。 */
+  /** 碎碎念授权策略（可选能力）：没接 AI 服务时为 undefined → 回落到只看 pet.whisperEnabled。 */
   const standaloneAiPolicy = (): StandaloneWhisperPolicy | undefined =>
     optionalService('standaloneAi') as StandaloneWhisperPolicy | undefined;
 
-  /** 独立模式的余额凭证（可选能力）：DSH 宿主里是 undefined → 回落到模型服务商与 credential store。 */
+  /** 余额查询要用的服务商与密钥（可选能力）：没有 AI 服务时为 undefined → 余额按未登记处理。 */
   const standaloneAiBalance = (): StandaloneBalanceAuth | undefined => {
     const service = optionalService('standaloneAi') as { balanceAuth?: () => StandaloneBalanceAuth } | undefined;
     return service?.balanceAuth?.();
@@ -189,27 +183,6 @@ export function createHostSetup(ctx: HostSetupContext): HostSetup {
   // 第三方右键菜单注册表：进程内存态，不落盘，重启即空。
   // 注册表写进 S 的 sections.menu；点击事件不进 S——它是触发不是状态，走 /menu/events 读取即消费。
   const menuRegistry = new MenuRegistry();
-
-  // 对外 Cordis 服务（宿主半侧）：与页面侧的 petApi7340 同名，但分属两个容器，互不可见也互不覆盖。
-  // 只暴露 register（返回注销函数，配合 ctx.effect 在卸载时自动清理）与 list（排障用）；
-  // 不暴露 unregister：注销走返回值，避免任何插件都能注销别人的 provider。
-  ctx.provide('petApi7340', {
-    balance: {
-      register: registerBalanceProvider,
-      list: listBalanceProviders,
-    },
-    // 语音：第三方注册自己的合成实现，非空时合成走它、空则走内置 edge。
-    // 同样只给 register（返回 disposer）与 list，不给 unregister。
-    voice: {
-      register: registerVoiceProvider,
-      list: listVoiceProviders,
-    },
-    // 识别：与合成对称的一槽；注册后 /voice/hear 只走它，不再看宿主自带的 speechToText。
-    speech: {
-      register: registerSpeechProvider,
-      list: listSpeechProviders,
-    },
-  });
 
   // 播放记录表（issue #122 第 3 项）：由渲染端上报驱动的状态机 + 等待者。
   // 与 S 无关：播放记录是 per-caller 资源（只有发起那次点播的调用方关心、有生命周期），

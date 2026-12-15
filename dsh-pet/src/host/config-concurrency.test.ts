@@ -37,20 +37,13 @@ before(async () => {
   const pkg = join(dir, 'package');
   mkdirSync(join(pkg, 'assets'), { recursive: true });
   copyFileSync(new URL('../../assets/config.jsonc', import.meta.url), join(pkg, 'assets/config.jsonc'));
-  const aliases = Object.fromEntries(
-    ['dsh-home-paths', 'dsh-credentials', 'dsh-llm'].map((name) => [
-      '@deepseek-ai/' + name,
-      join(source, 'standalone/shims', name + '.ts'),
-    ]),
-  );
   const bundle = await rolldown({
     input: join(source, 'host/index.ts'),
     platform: 'node',
+    // 宿主半边已不再 import 任何 @deepseek-ai/* 包，外部化只需 node 内置与几个运行时依赖。
     external: (id) =>
       id.startsWith('node:') ||
-      (id.startsWith('@deepseek-ai/') && !(id in aliases)) ||
       ['zod', '@electron/get', '@electron-internal/extract-zip', '@andresaya/edge-tts'].includes(id),
-    plugins: [{ name: 'standalone-test-shims', resolveId: (id) => aliases[id] }],
   });
   const entry = join(pkg, 'lib/host.mjs');
   await bundle.write({ format: 'esm', file: entry });

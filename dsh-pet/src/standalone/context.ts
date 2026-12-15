@@ -1,9 +1,8 @@
 /**
- * 独立模式的伪 ctx：让插件的宿主半侧在 DSH 之外运行。
+ * 独立模式的宿主上下文：把宿主半侧需要的少量能力（日志、effect、可选服务、路由注册）拼出来。
  *
- * 负责补齐 apply 需要的 Cordis 语义与降级替身，路由表仍由插件宿主半侧提供；
- * 不实现窗口逻辑，HTTP 边界由 ./server 提供。
- * 必须始终成立：替身只显式失败，effect 单项失败不拖垮整个插件。
+ * 路由表仍由宿主半侧提供；不实现窗口逻辑，HTTP 边界由 ./server 提供。
+ * 必须始终成立：替身只显式失败，effect 单项失败不拖垮整个应用。
  * @module dsh-pet/src/standalone/context
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -13,7 +12,7 @@ import { createLlmFacade, createOfflineLlm, type StandaloneModelService } from '
 /** 独立模式下余额路由报出的未登记服务商 id。 */
 export const STANDALONE_PROVIDER = 'standalone';
 
-/** 独立模式的日志接口，与插件对 ctx.logger 的使用面一致。 */
+/** 独立模式的日志接口，与宿主半侧对 ctx.logger 的使用面一致。 */
 export interface StandaloneLogger {
   info(message: string): void;
   warn(message: string): void;
@@ -64,7 +63,7 @@ export interface StandaloneContext {
 }
 
 /**
- * webServer 替身：插件按前缀注册路由，独立模式的 server 再按同一份数组匹配。
+ * webServer 替身：宿主半侧按前缀注册路由，独立模式的 server 再按同一份数组匹配。
  *
  * 端口用 getter 读取：服务先监听、端口确定之后才 apply，构造时取值会固定成 0。
  */
@@ -84,8 +83,8 @@ function createWebServer(routes: RegisteredRoute[], portOf: () => number) {
 }
 
 /**
- * Cordis 的 effect 语义：跑一次注册函数并收集它返回的释放函数。
- * 单项失败只记录并打日志，不让整个插件起不来。
+ * effect 语义：跑一次注册函数并收集它返回的释放函数。
+ * 单项失败只记录并打日志，不让整个应用起不来。
  */
 function createEffectRunner(
   disposers: Array<() => unknown>,
@@ -107,29 +106,9 @@ function createEffectRunner(
 }
 
 /**
- * Cordis 的 provide / get 语义：先查注册表，再回落到伪 ctx 自身的属性。
- * 独立模式把可选能力直接挂在伪 ctx 上，不回落会把本来就有的能力判成没有。
- */
-function createServiceRegistry(services: Map<string, unknown>, attrs: () => Record<string, unknown>) {
-  return {
-    provide(name: string, value: unknown): () => void {
-      services.set(name, value);
-      return () => {
-        if (services.get(name) === value) services.delete(name);
-      };
-    },
-    get(name: string): unknown {
-      const registered = services.get(name);
-      if (registered !== undefined) return registered;
-      return attrs()[name];
-    },
-  };
-}
-
-/**
- * 创建独立模式的伪 ctx。
+ * 创建独立模式的宿主上下文。
  * @param options - 端口、日志器与可选的路由收集数组。
- * @returns 伪 ctx、路由列表、初始化失败记录与释放函数。
+ * @returns 上下文对象、路由列表、初始化失败记录与释放函数。
  */
 export function createStandaloneContext(options: StandaloneContextOptions): StandaloneContext {
   const { logger, ai } = options;
@@ -137,8 +116,6 @@ export function createStandaloneContext(options: StandaloneContextOptions): Stan
   const failures: string[] = [];
   /** effect 释放函数，后注册先释放。 */
   const disposers: Array<() => unknown> = [];
-  /** 通过 provide 挂出去的服务。 */
-  const services = new Map<string, unknown>();
   let disposed = false;
 
   const portOf = (): number => (typeof options.port === 'function' ? options.port() : options.port);
@@ -146,10 +123,9 @@ export function createStandaloneContext(options: StandaloneContextOptions): Stan
 
   const context: Record<string, unknown> = {
     effect: createEffectRunner(disposers, failures, logger),
-    ...createServiceRegistry(services, () => context),
-    /** 独立模式没有 DSH 会话事件：不订阅，工作状态保持空闲。 */
-    on(): () => void {
-      return () => {};
+    /** 软取可选能力：伪 ctx 上的属性即服务（standaloneAi / shutdownApp / speechToText 等）。 */
+    get(name: string): unknown {
+      return context[name];
     },
     logger,
     webServer,
@@ -166,12 +142,10 @@ export function createStandaloneContext(options: StandaloneContextOptions): Stan
       : {}),
     // 托盘退出的能力开关：宿主路由只看这个字段在不在，停机实现由 cli.ts 提供。
     ...(options.shutdown ? { shutdownApp: options.shutdown } : {}),
-    commands: { register: (): (() => void) => () => {} },
     agentDefaultModel: {
       currentSelection: (): { provider: string; model: string } =>
         ai?.currentSelection() ?? { provider: STANDALONE_PROVIDER, model: '' },
     },
-    credentials: { resolve: async (): Promise<undefined> => undefined },
     llm: ai ? createLlmFacade(ai) : createOfflineLlm(),
   };
 

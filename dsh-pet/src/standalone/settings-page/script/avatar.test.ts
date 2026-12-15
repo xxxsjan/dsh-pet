@@ -8,7 +8,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { AVATAR_MAX_SIDE_PX as CLIENT_AVATAR_MAX_SIDE_PX } from '../../../client/settings/avatar-upload.ts';
 import { AVATAR_MAX_SIDE_PX } from '../../settings-page.ts';
 import { avatarScript } from './avatar.ts';
 
@@ -215,8 +214,4 @@ test('服务端拒绝：把它的文案原样显示出来', async () => {
   await pick(fileInput(row), { base64: 'ORIGINAL' });
   assert.equal(status.textContent, '只支持 PNG / JPEG / WebP / GIF');
   assert.equal(status.dataset.kind, 'error');
-});
-
-test('页面注入的长边上限与插件客户端保持一致', () => {
-  assert.equal(AVATAR_MAX_SIDE_PX, CLIENT_AVATAR_MAX_SIDE_PX, '两处上限不一致会让页面缩得比后端允许多或少');
 });

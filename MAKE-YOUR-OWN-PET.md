@@ -1,6 +1,6 @@
 # 从零生成你自己的宠物（完整流程）
 
-> 返回 [README](README.md) ｜ 全流程：AI 提示词 → 绿幕视频 → 透明动画 → 插件 → 发布。换角色、换动作、换风格，均可复现。
+> 返回 [README](README.md) ｜ 全流程：AI 提示词 → 绿幕视频 → 透明动画 → 桌宠 → 发布。换角色、换动作、换风格，均可复现。
 
 ## ① 提示词 → 源视频
 
@@ -53,28 +53,26 @@ python encode_thumbs.py      # 转码 640×360 播放变体 → step04/
 
 ## ②.5 🍎 Safari/HEVC 兼容素材（macOS 专用 mov）
 
-插件默认只发布 `.webm`（VP9-alpha），Safari/WKWebView 不认 webm alpha（黑底），macOS 需要在 GitHub Release 下载官方转码的 **HEVC-with-Alpha `.mov`** 素材使用，两步：
+项目默认只发布 `.webm`（VP9-alpha），Safari/WKWebView 不认 webm alpha（黑底），macOS 需要在 GitHub Release 下载官方转码的 **HEVC-with-Alpha `.mov`** 素材使用，两步：
 
 1. **下载**：<https://github.com/PC2005-cloud/dsh-pet/releases/tag/assets-mov>（固定 tag，保持最新；zip 解压后文件名与 webm 一一对应）
 2. **放入**：`.mov` 文件放进 `$DSH_HOME/dsh-pet/main-animation/mov/`（pet pack 宠物则是 `pet/<种类名>-animation/mov/`）
 
-## ③ 动画 → 插件
+## ③ 动画 → 桌宠
 
 ```sh
-# 把 step04 的播放变体同步进插件包（webm 直接 cp）
+# 把 step04 的播放变体同步进工程（webm 直接 cp）
 cp step04/*.webm dsh-pet/assets/webm/   # 播放格式（VP9-alpha）
 
-# 本地安装插件（--profile 填实际在用的那个：dsh web → web，桌面应用 → desktop；
-# 详见 INSTALL.md 的「从源码安装」；
-# file: 指向插件目录 dsh-pet/dsh-pet）
-dsh plugin --profile web add file:D:/path/to/dsh-pet/dsh-pet
+# 构建后启动（详见 INSTALL.md 的「从源码构建与启动」）
+cd dsh-pet && npm run build && npm run standalone
 ```
 
 > 中间产物（step01-04）由脚本生成、不入仓库；`video/` 源视频和脚本是成果、入库维护。
 
 ## 🎯 构建与素材格式（单一 webm）
 
-本仓库不以 npm 包发布；本地构建后用 `dsh plugin add file:…` 安装。播放素材统一为 webm（浏览器与桌面模式共用）：
+本仓库不以 npm 包发布；本地构建后直接运行。播放素材统一为 webm（桌面窗与 OBS 页面共用）：
 
 ```sh
 cd dsh-pet

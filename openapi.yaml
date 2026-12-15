@@ -3,22 +3,20 @@ openapi: 3.1.0
 info:
   title: dsh-pet HTTP API
   version: 0.4.1
-  summary: DSH 桌宠插件的宿主 HTTP 接口
+  summary: 桌宠本机 HTTP 接口
   description: |
-    dsh-pet 的宿主（host）半侧通过 DSH 的 `webServer` 服务注册**一条前缀路由** `/blue-fish`，
-    浏览器半侧、桌面 Electron 半侧、以及设置页全都消费同一份实现（`handlePetRoute`）。
-    本文件是该路由的公开契约：任何第三方插件 / 脚本都可以按此访问桌宠能力。
+    dsh-pet 的宿主（host）半侧在本机服务上注册**一条前缀路由** `/blue-fish`，
+    桌面 Electron 半侧、OBS 浏览器源与设置页全都消费同一份实现（`handlePetRoute`）。
+    本文件是该路由的公开契约：任何脚本 / 其它程序都可以按此访问桌宠能力。
 
     ## 部署形态
 
-    接口挂在 **DSH 自己的 Web 服务**上，因此没有固定端口：
+    接口挂在**本机服务**上，端口在启动时确定（默认 3080，被占用则顺延）：
 
-    - `servers` 里的 `http://127.0.0.1:{port}` 是占位——`{port}` 就是 `ctx.webServer.port`，
-      也就是 `dsh web` 启动时打印的地址（未显式指定端口时默认 3080）。
-      插件本身不固定监听端口，只往宿主的 Web 服务上挂路由。
+    - `servers` 里的 `http://127.0.0.1:{port}` 里的 `{port}` 就是本机服务实际监听的端口。
     - 只监听 **127.0.0.1**，不对外网暴露，也**没有任何鉴权**：任何能访问本机该端口的进程都能调用。
       请勿把该端口转发/代理到公网。
-    - 桌面半侧不走 HTTP，而是 `dsh-pet-bridge://` 自定义 scheme 经主进程管道转发到**同一个**
+    - 桌面窗不走 HTTP，而是 `dsh-pet-bridge://` 自定义 scheme 经主进程管道转发到**同一个**
       `handlePetRoute`。所以下表所有路径对两端行为完全一致。
 
     ## 两分钟上手
@@ -1228,17 +1226,7 @@ paths:
       description: |
         返回**桌面端**那只宠物最近一次上报的实况：宠物**中心**的归一化坐标 + 朝向。
 
-        **只有桌面端有这条路。** 网页端的宠物位置**天生每个页面一份**（开两个标签页时两边本来就
-        不同），塞进宿主一份快照语义上就是错的（后写者覆盖先写者）——所以网页端走**页面内**的
-        Cordis 只读服务 `petApi7340`：
-
-        ```js
-        // 同页的第三方客户端插件；拿不到 = 老版本，不抛
-        const svc = ctx.get('petApi7340');
-        const pose = svc ? svc.pose('main') : null; // → { x, y, facing } | null
-        ```
-
-        两边**字段名与坐标口径完全一致**，只是"取"的方式不同（网页端按需读、零请求）。
+        这是唯一的实况读取通道：浏览器半侧（页面内 Cordis 服务）已随插件形态移除。
 
         **不要求 `surface`**：这是**读**端点（`GET /chat`、`GET /playback/{id}` 同样不带），而且它的
         定义域本身只有一个面。
@@ -2193,8 +2181,8 @@ paths:
       operationId: getConfigMeta
       summary: 配置文件路径与存储位置清单
       description: |
-        设置页「高级配置」与「卸载与存储」区块的展示数据源：
-        告诉你配置和各类数据到底落在哪、日志文件在哪，以及卸载命令该用哪个 profile。
+        设置页「高级配置」与「存储」区块的展示数据源：
+        告诉你配置和各类数据到底落在哪、日志文件在哪。
       responses:
         "200":
           description: 路径清单。本端点只读路径与环境，不做业务判断，因此没有失败实体。
@@ -2202,7 +2190,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [user, default, animations, logs, storage, profile]
+                required: [user, default, animations, logs, storage]
                 properties:
                   user:
                     type: string
@@ -2226,14 +2214,9 @@ paths:
                       单文件上限 1 MB，写满后只保留最新的 512 KB。
                   storage:
                     type: array
-                    description: 全部落盘位置（用户数据 / Electron 运行时 / 桌面端缓存 / 下载缓存 / 插件本体）
+                    description: 全部落盘位置（用户数据 / Electron 运行时 / 桌面端缓存 / 下载缓存 / 应用本体）
                     items:
                       $ref: "#/components/schemas/StorageEntry"
-                  profile:
-                    type: string
-                    description: |
-                      DSH profile 名，用于拼接卸载命令
-                      `dsh plugin --profile <名> remove dsh-pet`。反推不出时为空串。
 
   /blue-fish/models:
     get:
@@ -2241,8 +2224,8 @@ paths:
       operationId: listModels
       summary: 列出可选服务商与模型
       description: |
-        设置页「AI 模型」下拉框的数据源，与 DSH 自己的模型选择器**同源**——
-        都来自宿主 `llm` 服务：`listProviders()` 是已注册的实时服务商路由，
+        设置页「AI 模型」下拉框的数据源，与宿主 `llm` 服务**同源**（独立模式下由本机
+        AI 适配器提供）：`listProviders()` 是可配置的服务商路由，
         `listModels(provider)` 是该路由下的模型。
 
         - 只读、无副作用。
@@ -2532,10 +2515,9 @@ paths:
       description: |
         把一段中文文本合成为 mp3，成功时直接返回文件本体。
 
-        - **合成源可被第三方覆盖**：宿主插件可经 Cordis 服务 `petApi7340.voice.register`
-          注册自己的实现；注册后本端点改走该实现，未注册时走内置实现。两边返回的都是 mp3，
-          调用方无需区分。
-        - 覆盖期间 `voice` 参数不生效（音色由第三方实现自己决定），但校验口径不变：
+        - **合成源**：走内置实现（Edge / Fish Audio / Breeze Blue，由配置的 `voiceEngine` 选）。
+          第三方注册通道（原 Cordis 服务）已随插件形态移除。
+        - 覆盖期间 `voice` 参数不生效（音色由实现自己决定），但校验口径不变：
           非法值仍按 `bad-request` 拒绝。
         - 第三方实现必须返回 mp3 字节；返回其它格式浏览器播不出来，空字节按 `generate-error` 处理。
         - 同一「来源 + 音色 + 语速 + 文本」只会合成一次，命中缓存时不再联网；来源即内置实现

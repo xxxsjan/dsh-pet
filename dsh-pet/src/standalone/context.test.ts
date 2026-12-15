@@ -32,14 +32,11 @@ type Standalone = ReturnType<typeof createStandaloneContext>;
 // 不写笼统的索引访问 —— 形状错了希望在这里就报出来，而不是在插件里。
 const effectOf = (context: Standalone): ((fn: () => unknown, label?: string) => unknown) =>
   context.ctx.effect as (fn: () => unknown, label?: string) => unknown;
-const onOf = (context: Standalone): (() => unknown) => context.ctx.on as () => unknown;
-const commandsOf = (context: Standalone): { register(): unknown } => context.ctx.commands as { register(): unknown };
+const getOf = (context: Standalone): ((name: string) => unknown) => context.ctx.get as (name: string) => unknown;
 const webServerOf = (context: Standalone): { port: number; register(spec: RegisteredRoute): unknown } =>
   context.ctx.webServer as { port: number; register(spec: RegisteredRoute): unknown };
 const agentOf = (context: Standalone): { currentSelection(): { provider: string; model: string } } =>
   context.ctx.agentDefaultModel as { currentSelection(): { provider: string; model: string } };
-const credentialsOf = (context: Standalone): { resolve(ref: unknown): Promise<unknown> } =>
-  context.ctx.credentials as { resolve(ref: unknown): Promise<unknown> };
 const llmOf = (
   context: Standalone,
 ): {
@@ -55,7 +52,7 @@ const llmOf = (
     stream(options: unknown): AsyncIterable<unknown>;
   };
 
-describe('createStandaloneContext —— 与 Cordis 对齐的语义', () => {
+describe('createStandaloneContext —— 宿主上下文的语义', () => {
   test('effect 同步执行、收集释放函数；dispose 逆序释放且等待异步释放', async () => {
     const context = createStandaloneContext({ port: 1, logger: silentLogger() });
     const order: string[] = [];
@@ -114,10 +111,12 @@ describe('createStandaloneContext —— 与 Cordis 对齐的语义', () => {
     assert.equal(webServer.port, 31234, '监听完成后插件必须读到真实端口');
   });
 
-  test('on() / commands.register() 必须返回可调用对象（插件把它们当释放函数用）', () => {
+  test('get() 读伪 ctx 上的可选能力：缺失返回 undefined，不抛', () => {
     const context = createStandaloneContext({ port: 1, logger: silentLogger() });
-    assert.equal(typeof onOf(context)(), 'function');
-    assert.equal(typeof commandsOf(context).register(), 'function');
+    const get = getOf(context);
+    assert.equal(get('speechToText'), undefined, '没有的能力必须软失败，不能抛');
+    const withShutdown = createStandaloneContext({ port: 1, logger: silentLogger(), shutdown: () => {} });
+    assert.equal(typeof getOf(withShutdown)('shutdownApp'), 'function', '传了 shutdown 就应能取到');
   });
 });
 
@@ -139,9 +138,8 @@ describe('服务替身的降级口径 —— 显式失败，不假装成功', ()
     assert.deepEqual(result, { ok: false, reason: 'provider-missing', message: '当前对话未配置模型' });
   });
 
-  test('凭证恒不可得；llm 清单为空、生成入口是"迭代即失败"的 async iterable', async () => {
+  test('llm 清单为空、生成入口是"迭代即失败"的 async iterable', async () => {
     const context = createStandaloneContext({ port: 1, logger: silentLogger() });
-    assert.equal(await credentialsOf(context).resolve('DEEPSEEK_API_KEY'), undefined);
     const llm = llmOf(context);
     assert.deepEqual(llm.listProviders(), []);
     assert.deepEqual(await llm.listModels('deepseek'), []);

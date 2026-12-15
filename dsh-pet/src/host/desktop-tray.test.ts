@@ -158,7 +158,7 @@ function harness(options: {
 }
 
 describe('createTray —— 快照与切换', () => {
-  test('on 来自配置：含 desktop / both 的被打勾，web / none 不打勾', async () => {
+  test('on 来自配置：含 desktop / both 的被打勾，web（历史档）/ none 不打勾', async () => {
     const { tray } = harness({
       pets: [
         { name: 'a', id: 'a', display: 'both' },
@@ -174,10 +174,10 @@ describe('createTray —— 快照与切换', () => {
     );
   });
 
-  test('点一下写回相反的一档：both→web，web→both，desktop→none，none→desktop', async () => {
+  test('点一下写回相反的一档：勾着的（both / desktop）→ none，其余（none / 历史 web）→ desktop', async () => {
     const cases: ReadonlyArray<readonly [string, string]> = [
-      ['both', 'web'],
-      ['web', 'both'],
+      ['both', 'none'],
+      ['web', 'desktop'],
       ['desktop', 'none'],
       ['none', 'desktop'],
     ];
@@ -189,7 +189,7 @@ describe('createTray —— 快照与切换', () => {
       assert.equal(
         (JSON.parse(bodies[0] ?? '{}') as { display?: string }).display,
         to,
-        `display=${from} 应写成 ${to}（浏览器位保持不动）`,
+        `display=${from} 应写成 ${to}（浏览器半侧已移除，不再写 web）`,
       );
     }
   });
