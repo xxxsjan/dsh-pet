@@ -38,6 +38,7 @@
     "dsh-pet-standalone": "lib/standalone.js"
   },
   "scripts": {
+    "dev:app": "gsudo node scripts/dev-app.mjs",
     "watch": "tsdown --watch",
     "start:app": "gsudo node scripts/start-app.mjs",
     "build": "node scripts/prepare.js",

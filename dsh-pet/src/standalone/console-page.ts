@@ -4359,7 +4359,7 @@ export const consoleScript = `
     name.title = model.id;
     var status = document.createElement('span');
     status.className = 'modelStatus';
-    status.textContent = '未测试';
+    // 未测试就留空：结果列本身已经说明了测没测，再预填「未测试」等于同一件事写两遍。
     var latency = document.createElement('span');
     latency.className = 'modelLatency';
     latency.textContent = '—';
