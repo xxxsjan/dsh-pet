@@ -233,8 +233,13 @@ test('其余分区全部接真控件：宠物、全局、物理、字体、模�
     }
     assert.match(consoleScript, new RegExp(`'${key}':`), `开关 ${key} 缺少点击映射，改动不会进入草稿`);
   }
-  // 恢复默认入口已收进高级面板，设置格不再保留这个按钮
-  assert.doesNotMatch(html, /id="console-sync"/, '设置格不应再有恢复默认入口');
+  // 恢复默认做成控制台设置格里的危险操作图标，不再放在高级面板里
+  assert.match(
+    html,
+    /class="deskEntry dangerEntry" id="console-restore"[^>]*title="恢复默认"/,
+    '设置格应有恢复默认图标',
+  );
+  assert.ok(!html.includes('id="advanced-restore"'), '高级面板不再保留恢复默认按钮');
   assert.match(consoleScript, /api\('POST', '\/config'\)/, '重置走 POST /config（内置默认覆盖）');
 });
 
@@ -402,13 +407,13 @@ test('板块与旧设置页对齐：宠物、全局开关、OBS 地址、字体�
     html.indexOf('id="voice-panel-title">语音<'),
   );
   assert.ok(!modelSection.includes('g-chat-image'), '模型板块不应再放配图开关');
-  // 高级卡：落盘位置只读清单 + 覆盖按钮 + 恢复默认按钮
+  // 高级卡：落盘位置只读清单 + 覆盖按钮；恢复默认已移到控制台图标
   assert.match(html, /id="advanced-paths"/, '高级卡应有路径清单容器');
   assert.match(html, /id="advanced-sync"[^>]*>用内置默认覆盖用户配置</, '高级卡应有「用内置默认覆盖用户配置」按钮');
-  assert.match(html, /id="advanced-restore"[^>]*>恢复默认</, '高级卡应有「恢复默认」按钮');
+  assert.ok(!html.includes('id="advanced-restore"'), '高级卡不应再放「恢复默认」按钮');
   assert.match(consoleScript, /\/config\/meta/, '路径清单应来自 GET /config/meta');
   assert.match(consoleScript, /syncDefault\('advanced-status', 'advanced-sync'\)/, '高级卡覆盖按钮应复用同一重置动作');
-  assert.match(consoleScript, /syncDefault\('advanced-status', 'advanced-restore'\)/, '高级卡恢复默认按钮也应复用同一重置动作');
+  assert.match(consoleScript, /syncDefault\('console-status', 'console-restore'\)/, '恢复默认图标应复用同一重置动作');
   assert.match(consoleScript, /function renderAdvanced/, '脚本应渲染路径清单');
 });
 
@@ -575,6 +580,13 @@ test('对话入口：底部 Dock 里的图标按钮 + 弹窗即对话窗口，�
   const dockBar = html.slice(html.indexOf('<nav class="dockBar"'), html.indexOf('</nav>'));
   assert.match(dockBar, /id="chat-open"/, '对话入口应在底部 Dock');
   assert.match(dockBar, /class="chatEntry"/, '对话入口应是圆形图标按钮');
+  // 窗口调整入口挪到底部 Dock，紧挨对话图标，同为圆形图标按钮
+  assert.match(dockBar, /id="window-adjust-entry"[^>]*data-panel="window-adjust-panel"/, '窗口调整入口应在底部 Dock');
+  assert.match(dockBar, /class="chatEntry"[^>]*id="window-adjust-entry"/, '窗口调整入口应复用 Dock 圆形图标按钮样式');
+  assert.ok(
+    dockBar.indexOf('id="chat-open"') < dockBar.indexOf('id="window-adjust-entry"'),
+    '窗口调整入口应在对话入口右侧',
+  );
   assert.match(html, /id="chat-dialog"/, '缺少对话弹窗遮罩');
   assert.match(html, /id="chat-close"/, '弹窗应有关闭按钮');
   // 弹窗里的容器 id 必须与 chat-panel bundle 的挂载点一致，否则面板不会挂上

@@ -77,7 +77,7 @@ export function consolePage(): string {
 <button type="button" class="deskEntry" data-panel="voice-panel" title="语音"><span class="deskEntryIcon"><svg viewBox="0 0 16 16" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="4" height="7.5" rx="2"/><path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.5"/></svg></span><span class="deskEntryLabel">语音</span></button>
 <button type="button" class="deskEntry" data-panel="ai-panel" title="模型"><span class="deskEntryIcon"><svg viewBox="0 0 16 16" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="2"/><path d="M8 6.2v3.6M6.2 8h3.6M3.5 6H2m12 0h-1.5M3.5 10H2m12 0h-1.5M6 3.5V2m4 1.5V2M6 12.5V14m4-1.5V14"/></svg></span><span class="deskEntryLabel">模型</span></button>
 <button type="button" class="deskEntry" data-panel="advanced-panel" title="高级"><span class="deskEntryIcon"><svg viewBox="0 0 16 16" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 2.5h3l.7 2.4 2.2 1.2 2.3-.6 1.5 2.6-1.7 1.8 0 2.4 1.7 1.8-1.5 2.6-2.3-.6-2.2 1.2-.7 2.4h-3l-.7-2.4-2.2-1.2-2.3.6-1.5-2.6 1.7-1.8 0-2.4-1.7-1.8 1.5-2.6 2.3.6 2.2-1.2L6.5 2.5Z"/><circle cx="8" cy="8" r="1.8"/></svg></span><span class="deskEntryLabel">高级</span></button>
-<button type="button" class="deskEntry" data-panel="window-adjust-panel" title="窗口调整"><span class="deskEntryIcon"><svg viewBox="0 0 16 16" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.6"/><path d="M2 6h12"/><path d="M9.5 9.5h3.2v3.2"/><path d="M12.7 9.5 9.7 12.5"/></svg></span><span class="deskEntryLabel">窗口调整</span></button>
+<button type="button" class="deskEntry dangerEntry" id="console-restore" title="恢复默认"><span class="deskEntryIcon"><svg viewBox="0 0 16 16" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8a4.8 4.8 0 1 0 1.4-3.4"/><path d="M3 3.4v2.8h2.8"/></svg></span><span class="deskEntryLabel">恢复默认</span></button>
 </div>
 </section>
 
@@ -333,11 +333,11 @@ export function consolePage(): string {
 <div class="cardHead"><h2 class="cardTitle" id="advanced-panel-title">高级</h2><div class="cardActions"><button type="button" class="panelClose" data-panel-close aria-label="关闭高级配置"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></div>
 <div class="panelBody">
 <div class="card">
-<p class="cardHint">手改配置文件时可以从这里找到位置；「恢复默认」会用内置默认覆盖用户配置。</p>
+<p class="cardHint">手改配置文件时可以从这里找到位置；「用内置默认覆盖用户配置」会整份覆盖用户配置。</p>
 <div class="pathRows" id="advanced-paths"><span class="empty">正在读取落盘位置…</span></div>
 </div>
 </div>
-<div class="cardFoot"><button type="button" class="btn primary" id="advanced-sync">用内置默认覆盖用户配置</button><button type="button" class="btn ghost danger" id="advanced-restore">恢复默认</button><span class="voiceStatus" id="advanced-status" role="status" aria-live="polite"></span></div>
+<div class="cardFoot"><button type="button" class="btn primary" id="advanced-sync">用内置默认覆盖用户配置</button><span class="voiceStatus" id="advanced-status" role="status" aria-live="polite"></span></div>
 </div>
 </div>
 <div class="panelMask" id="window-adjust-panel" hidden>
@@ -366,7 +366,7 @@ export function consolePage(): string {
 </div>
 </div>
 </main>
-<nav class="dockBar" aria-label="功能入口"><button type="button" class="chatEntry" id="chat-open" aria-label="打开对话窗口" title="对话"><svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.4h10a1.1 1.1 0 0 1 1.1 1.1v5.6A1.1 1.1 0 0 1 13 11.2H8.2L5 13.6v-2.4H3a1.1 1.1 0 0 1-1.1-1.1V4.5A1.1 1.1 0 0 1 3 3.4Z"/></svg></button><span class="dockStatus" id="console-status" role="status" aria-live="polite"></span></nav>
+<nav class="dockBar" aria-label="功能入口"><button type="button" class="chatEntry" id="chat-open" aria-label="打开对话窗口" title="对话"><svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.4h10a1.1 1.1 0 0 1 1.1 1.1v5.6A1.1 1.1 0 0 1 13 11.2H8.2L5 13.6v-2.4H3a1.1 1.1 0 0 1-1.1-1.1V4.5A1.1 1.1 0 0 1 3 3.4Z"/></svg></button><button type="button" class="chatEntry" id="window-adjust-entry" data-panel="window-adjust-panel" aria-label="窗口调整" title="窗口调整"><svg viewBox="0 0 16 16" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.6"/><path d="M2 6h12"/><path d="M9.5 9.5h3.2v3.2"/><path d="M12.7 9.5 9.7 12.5"/></svg></button><span class="dockStatus" id="console-status" role="status" aria-live="polite"></span></nav>
 <div class="chatMask" id="chat-dialog" hidden>
 <div class="chatDialog" role="dialog" aria-modal="true" aria-labelledby="chat-dialog-title">
 <div class="chatHead"><div class="chatHeadLead"><h2 class="chatTitle" id="chat-dialog-title">对话</h2><span class="chatModelTag" id="chat-model-tag" hidden></span></div><button type="button" class="chatClose" id="chat-close" aria-label="关闭对话窗口"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
@@ -3966,8 +3966,8 @@ export const consoleScript = `
   }
 
   async function syncDefault(statusId, btnId) {
-    var status = byId(statusId || 'console-status');
-    var isRestore = btnId === 'advanced-restore';
+    var isRestore = btnId === 'console-restore';
+    var status = byId(statusId || (isRestore ? 'console-status' : 'advanced-status'));
     var action = isRestore ? '恢复默认' : '用内置默认覆盖用户配置';
     var scope = '影响范围：用户主配置（宠物与人设、物理与字体、表情包、语音、模型与记忆、通知/托盘/OBS、动画池与权重）；素材、对话记忆、待办和日志不受影响。';
     if (!window.confirm(action + '？' + scope + '此操作不能撤销。')) return;
@@ -3991,8 +3991,11 @@ export const consoleScript = `
         renderAll();
       }
       setStatus(status, '已用内置默认覆盖用户配置。', 'ok');
+      if (isRestore) showToast('已恢复默认。', 'ok');
     } catch (error) {
-      setStatus(status, error && error.message ? error.message : String(error), 'error');
+      var errMsg = error && error.message ? error.message : String(error);
+      setStatus(status, errMsg, 'error');
+      if (isRestore) showToast(errMsg, 'error');
     } finally {
       if (btn) btn.disabled = false;
     }
@@ -4532,8 +4535,8 @@ export const consoleScript = `
       selectPet(Number(node.getAttribute('data-pet-index')));
     });
 
-    // 桌面设置入口：点开对应的居中配置面板
-    Array.prototype.forEach.call(document.querySelectorAll('.deskEntry[data-panel]'), function (entry) {
+    // 桌面设置入口与 Dock 里的窗口调整入口：点开对应的居中配置面板
+    Array.prototype.forEach.call(document.querySelectorAll('.deskEntry[data-panel], .chatEntry[data-panel]'), function (entry) {
       entry.addEventListener('click', function () { openPanel(entry.getAttribute('data-panel')); });
     });
     // 面板关闭：只认右上角关闭按钮与 Esc；点遮罩空白处不关，避免手滑把正在编辑的配置关掉
@@ -5347,7 +5350,7 @@ export const consoleScript = `
       }
     }
     byId('advanced-sync').addEventListener('click', function () { void syncDefault('advanced-status', 'advanced-sync'); });
-    byId('advanced-restore').addEventListener('click', function () { void syncDefault('advanced-status', 'advanced-restore'); });
+    byId('console-restore').addEventListener('click', function () { void syncDefault('console-status', 'console-restore'); });
 
     // 独立直播间窗口：隐藏控制台主体与对话弹窗，直播间作为整页主体直接展开。
     if (LIVE_STANDALONE) {
@@ -5624,7 +5627,9 @@ button.switch{cursor:pointer}
 .chatEntry{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;border:1px solid var(--border);background:var(--bg-card);color:var(--primary);cursor:pointer;padding:0;transition:background .15s ease,color .15s ease}
 .chatEntry:hover{background:rgba(0,122,255,.10)}
 .chatEntry:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.chatEntry[hidden]{display:none}
 html[data-theme=dark] .chatEntry:hover{background:rgba(10,132,255,.20)}
+body.live-mini #window-adjust-entry{display:none}
 /* Dock 状态小字 */
 .dockStatus{font-size:12px;color:var(--label-tertiary);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* 设置面板：居中模态浮层，内容为原配置卡片 */
