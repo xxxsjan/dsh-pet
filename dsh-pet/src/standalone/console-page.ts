@@ -251,7 +251,7 @@ export function consolePage(): string {
 <option value="anthropic">Anthropic</option>
 </select></div>
 <div class="fieldRow"><label class="fieldLabel" for="ai-base-url">接口地址（Base URL）</label><input class="fieldInput" id="ai-base-url" type="url" autocomplete="off" placeholder="https://example.com/v1"></div>
-<div class="fieldRow wide"><label class="fieldLabel" for="ai-model">模型名称</label><div class="keyInputRow"><input class="fieldInput" id="ai-model" type="text" autocomplete="off" placeholder="手填模型 ID，或先用右侧「拉取模型」"><button type="button" class="btn ghost" id="ai-model-fetch">拉取模型</button></div><select class="fieldInput fieldGap" id="ai-model-picked" hidden></select><span class="voiceStatus" id="ai-model-status" role="status" aria-live="polite"></span></div>
+<div class="fieldRow wide"><label class="fieldLabel" for="ai-model">模型名称</label><div class="keyInputRow"><input class="fieldInput" id="ai-model" type="text" autocomplete="off" placeholder="手填模型 ID，或先用右侧「拉取模型」"><button type="button" class="btn ghost" id="ai-model-fetch">拉取模型</button></div><span class="voiceStatus" id="ai-model-status" role="status" aria-live="polite"></span><div class="modelTable" id="ai-model-table" hidden></div></div>
 <div class="fieldRow wide"><label class="fieldLabel" for="ai-api-key">API 密钥</label><div class="keyInputRow"><input class="fieldInput" id="ai-api-key" type="password" autocomplete="new-password" placeholder="留空保留已保存的密钥"><button type="button" class="btn ghost danger" id="ai-key-delete" hidden>删除密钥</button></div><span class="fieldHint" id="ai-key-hint">密钥只写入本机配置，不会回显。</span></div>
 <div class="fieldRow"><label class="fieldLabel" for="ai-balance-provider">余额查询服务商</label><select class="fieldInput" id="ai-balance-provider">
 <option value="">不查询余额</option>
@@ -262,7 +262,7 @@ export function consolePage(): string {
 </div>
 </div>
 </div>
-<div class="cardFoot"><button type="button" class="btn ghost" id="ai-test-btn">测试连接</button><button type="button" class="btn ghost" id="ai-balance-btn">查询余额</button><span class="voiceStatus" id="ai-result-status" role="status" aria-live="polite"></span></div>
+<div class="cardFoot"><button type="button" class="btn ghost" id="ai-balance-btn">查询余额</button><span class="voiceStatus" id="ai-result-status" role="status" aria-live="polite"></span></div>
 <div class="cardFoot"><button type="button" class="btn primary" id="ai-save">保存模型设置</button><span class="voiceStatus" id="ai-save-status" role="status" aria-live="polite"></span></div>
 </div>
 </div>
@@ -4249,8 +4249,6 @@ export const consoleScript = `
     try {
       state.ai = await aiCall('POST', '/settings', input);
       renderAi();
-      var after = byId('ai-model-picked');
-      if (after) after.hidden = true;
       setStatus(status, '已保存到本机。');
       showToast('AI 设置已保存。', 'ok');
     } catch (error) {
@@ -4262,29 +4260,152 @@ export const consoleScript = `
     }
   }
 
-  async function testAi() {
-    var status = byId('ai-result-status');
-    var btn = byId('ai-test-btn');
+  /** 拉到的模型清单只放内存；地址或协议一改就清空，避免拿 A 家的清单配 B 家。 */
+  var aiModelRows = [];
+
+  function stampMs() {
+    return typeof performance !== 'undefined' && performance && typeof performance.now === 'function'
+      ? performance.now()
+      : Date.now();
+  }
+
+  function normalizeAiModels(list) {
+    var out = [];
+    list.forEach(function (item) {
+      var id = typeof item === 'string' ? item : item && item.id ? String(item.id) : '';
+      if (!id) return;
+      var name = item && typeof item === 'object' && item.name ? String(item.name) : '';
+      out.push({ id: id, label: name && name !== id ? name + '（' + id + '）' : id });
+    });
+    return out;
+  }
+
+  function clearAiModelTable() {
+    aiModelRows = [];
+    var host = byId('ai-model-table');
+    if (host) {
+      host.innerHTML = '';
+      host.hidden = true;
+    }
+    setStatus(byId('ai-model-status'), '');
+  }
+
+  function selectAiModelRow(row) {
+    aiModelRows.forEach(function (entry) {
+      entry.node.setAttribute('aria-selected', entry.node === row ? 'true' : 'false');
+    });
+  }
+
+  function useAiModel(id, row) {
+    var input = byId('ai-model');
+    if (input) input.value = id;
+    selectAiModelRow(row);
+    setStatus(byId('ai-model-status'), '已填入模型名称，记得保存。', 'ok');
+  }
+
+  function paintModelResult(node, kind, text, detail) {
+    if (!node) return;
+    node.dataset.ok = kind === 'ok' ? 'true' : 'false';
+    node.dataset.error = kind === 'error' ? 'true' : 'false';
+    node.textContent = text;
+    node.title = detail || text;
+  }
+
+  /** 测试单个模型：复用 /test 探测请求，耗时从点击算到收到响应。 */
+  async function testAiModel(modelId, status, latency, btn) {
+    if (btn) btn.disabled = true;
+    latency.textContent = '测试中…';
+    paintModelResult(status, '', '测试中…', '正在测试连通性与回复…');
+    var started = stampMs();
     var input = {
       protocol: byId('ai-protocol') ? byId('ai-protocol').value : 'openai-compatible',
       baseUrl: byId('ai-base-url') ? byId('ai-base-url').value.trim() : '',
-      model: byId('ai-model') ? byId('ai-model').value.trim() : '',
+      model: modelId,
       apiKey: byId('ai-api-key') ? byId('ai-api-key').value.trim() : ''
     };
-    if (btn) btn.disabled = true;
-    setStatus(status, '正在测试连接，请稍候…');
     try {
       var data = await aiCall('POST', '/test', input);
+      latency.textContent = Math.round(stampMs() - started) + ' ms';
       if (data && data.ok) {
-        setStatus(status, '连接成功：' + (data.message || '模型已响应') + (data.reply ? '；回复：' + data.reply : ''));
+        var reply = data.reply ? String(data.reply) : '';
+        paintModelResult(
+          status,
+          'ok',
+          reply ? '✓ 联通 · 有回复' : '✓ 联通 · 无回复',
+          (data.message || '') + (reply ? '；回复：' + reply : '')
+        );
       } else {
-        setStatus(status, (data && (data.message || data.error)) || '测试失败', 'error');
+        paintModelResult(status, 'error', '✗ ' + ((data && (data.message || data.error)) || '测试失败'), '');
       }
     } catch (error) {
-      setStatus(status, error && error.message ? error.message : String(error), 'error');
+      latency.textContent = Math.round(stampMs() - started) + ' ms';
+      paintModelResult(status, 'error', '✗ ' + (error && error.message ? error.message : String(error)), '');
     } finally {
       if (btn) btn.disabled = false;
     }
+  }
+
+  function buildAiModelRow(model) {
+    var row = document.createElement('div');
+    row.className = 'modelRow';
+    var current = byId('ai-model') ? byId('ai-model').value.trim() : '';
+    row.setAttribute('aria-selected', current === model.id ? 'true' : 'false');
+    var name = document.createElement('span');
+    name.className = 'modelName';
+    name.textContent = model.label;
+    name.title = model.id;
+    var status = document.createElement('span');
+    status.className = 'modelStatus';
+    status.textContent = '未测试';
+    var latency = document.createElement('span');
+    latency.className = 'modelLatency';
+    latency.textContent = '—';
+    var actions = document.createElement('span');
+    actions.className = 'modelActions';
+    var useBtn = document.createElement('button');
+    useBtn.type = 'button';
+    useBtn.className = 'btn ghost modelBtn';
+    useBtn.textContent = '使用';
+    useBtn.addEventListener('click', function () { useAiModel(model.id, row); });
+    var testBtn = document.createElement('button');
+    testBtn.type = 'button';
+    testBtn.className = 'btn ghost modelBtn';
+    testBtn.textContent = '测试';
+    testBtn.addEventListener('click', function () { void testAiModel(model.id, status, latency, testBtn); });
+    actions.appendChild(useBtn);
+    actions.appendChild(testBtn);
+    row.appendChild(name);
+    row.appendChild(status);
+    row.appendChild(latency);
+    row.appendChild(actions);
+    aiModelRows.push({ id: model.id, node: row });
+    return row;
+  }
+
+  function renderAiModelTable(list) {
+    var host = byId('ai-model-table');
+    if (!host) return;
+    host.innerHTML = '';
+    aiModelRows = [];
+    if (!list.length) {
+      host.hidden = true;
+      return;
+    }
+    var head = document.createElement('div');
+    head.className = 'modelTableHead';
+    ['模型', '测试结果', '耗时', '操作'].forEach(function (label) {
+      var cell = document.createElement('span');
+      cell.textContent = label;
+      head.appendChild(cell);
+    });
+    var body = document.createElement('div');
+    body.className = 'modelTableBody';
+    list.forEach(function (model) {
+      body.appendChild(buildAiModelRow(model));
+    });
+    host.appendChild(head);
+    host.appendChild(body);
+    host.hidden = false;
   }
 
   /** 余额文案沿用旧页口径：只显示服务商返回的形状，失败说明原因不给假数字。 */
@@ -4317,11 +4438,10 @@ export const consoleScript = `
     }
   }
 
-  /** 拉取模型清单：用当前填写的地址与密钥试一次，不写盘；拿到后填进下拉，选中即回填模型名。 */
+  /** 拉取模型清单：用当前填写的地址与密钥试一次，不写盘；拿到后渲染成表格，逐行使用或测试。 */
   async function fetchModels() {
     var status = byId('ai-model-status');
     var btn = byId('ai-model-fetch');
-    var picked = byId('ai-model-picked');
     var input = {
       protocol: byId('ai-protocol') ? byId('ai-protocol').value : 'openai-compatible',
       baseUrl: byId('ai-base-url') ? byId('ai-base-url').value.trim() : '',
@@ -4331,23 +4451,14 @@ export const consoleScript = `
     setStatus(status, '正在拉取模型清单…');
     try {
       var data = await aiCall('POST', '/models', input);
-      var list = data && Array.isArray(data.models) ? data.models : [];
+      var list = normalizeAiModels(data && Array.isArray(data.models) ? data.models : []);
       if (!list.length) {
-        if (picked) picked.hidden = true;
+        renderAiModelTable([]);
         setStatus(status, (data && data.message) || '服务商没有返回模型清单，直接手填模型名即可。');
         return;
       }
-      if (picked) {
-        var parts = ['<option value="">从清单里选一个（共 ' + list.length + ' 个）</option>'];
-        list.forEach(function (item) {
-          var value = typeof item === 'string' ? item : item && item.id ? String(item.id) : '';
-          if (!value) return;
-          parts.push('<option value="' + escapeText(value) + '">' + escapeText(value) + '</option>');
-        });
-        picked.innerHTML = parts.join('');
-        picked.hidden = false;
-      }
-      setStatus(status, '已取到 ' + list.length + ' 个模型。');
+      renderAiModelTable(list);
+      setStatus(status, '已取到 ' + list.length + ' 个模型，在下方表格使用或测试。');
     } catch (error) {
       setStatus(status, error && error.message ? error.message : String(error), 'error');
     } finally {
@@ -5217,14 +5328,11 @@ export const consoleScript = `
     byId('physics-save').addEventListener('click', savePhysics);
     byId('font-save').addEventListener('click', saveFont);
     byId('ai-save').addEventListener('click', function () { void saveAi(); });
-    byId('ai-test-btn').addEventListener('click', function () { void testAi(); });
     byId('ai-balance-btn').addEventListener('click', function () { void queryBalance(); });
     byId('ai-model-fetch').addEventListener('click', function () { void fetchModels(); });
+    byId('ai-base-url').addEventListener('input', clearAiModelTable);
+    byId('ai-protocol').addEventListener('change', clearAiModelTable);
     byId('ai-key-delete').addEventListener('click', function () { void deleteAiKey(); });
-    byId('ai-model-picked').addEventListener('change', function () {
-      var value = byId('ai-model-picked').value;
-      if (value) byId('ai-model').value = value;
-    });
     byId('voice-save').addEventListener('click', saveVoice);
     byId('voice-preview-btn').addEventListener('click', function () { void previewVoice(); });
     // 监听状态卡只在本地动作时刷新；小窗停止监听后靠跨窗口通知立即同步，
@@ -5479,6 +5587,20 @@ button.switch{cursor:pointer}
 .keyInputRow .fieldInput{flex:1}
 .keyInputRow .btn{height:34px;padding:0 14px;flex:none}
 .keyRow .voiceStatus{min-height:18px}
+.modelTable{margin-top:10px;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.modelTable[hidden]{display:none}
+.modelTableHead,.modelRow{display:grid;grid-template-columns:minmax(0,1fr) 124px 64px auto;gap:8px;align-items:center;padding:7px 12px}
+.modelTableHead{background:var(--bg-base);font-size:12px;font-weight:600;color:var(--label-tertiary)}
+.modelTableBody{max-height:200px;overflow-y:auto}
+.modelRow{border-top:1px solid var(--border)}
+.modelRow[aria-selected="true"]{background:color-mix(in srgb,var(--primary) 10%,transparent)}
+.modelName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--label-primary)}
+.modelStatus{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--label-tertiary)}
+.modelStatus[data-ok="true"]{color:var(--primary)}
+.modelStatus[data-error="true"]{color:var(--danger)}
+.modelLatency{font-size:12px;color:var(--label-secondary);font-variant-numeric:tabular-nums;white-space:nowrap}
+.modelActions{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+.modelBtn{height:26px;padding:0 10px;border-radius:8px;font-size:12px;font-weight:500}
 .customVoiceInputs{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .customVoiceInputs .fieldInput{flex:1;min-width:150px}
 .customVoiceInputs .btn{height:34px;padding:0 14px;flex:none}

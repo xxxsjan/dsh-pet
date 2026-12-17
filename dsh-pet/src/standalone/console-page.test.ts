@@ -419,16 +419,23 @@ test('模型连接表单与旧页「模型」Tab 对等：协议、地址、模�
     'ai-base-url',
     'ai-model',
     'ai-model-fetch',
-    'ai-model-picked',
     'ai-api-key',
     'ai-key-delete',
     'ai-balance-provider',
-    'ai-test-btn',
     'ai-balance-btn',
     'ai-save',
   ]) {
     assert.match(html, new RegExp(`id="${id}"`), `模型连接表单缺少控件 ${id}`);
   }
+  assert.match(html, /id="ai-model-table"/, '模型候选应改为表格容器');
+  assert.ok(!html.includes('id="ai-model-picked"'), '不再使用原生下拉选择器');
+  assert.ok(!html.includes('id="ai-test-btn"'), '测试连接已并入表格行，不再单独放按钮');
+  assert.match(consoleScript, /function renderAiModelTable/, '脚本应渲染模型表格');
+  assert.match(consoleScript, /'使用'/, '表格行应有使用按钮');
+  assert.match(consoleScript, /'测试'/, '表格行应有测试按钮');
+  assert.match(consoleScript, /'耗时'/, '表格应展示测试耗时');
+  assert.match(consoleScript, /' ms'/, '耗时以毫秒显示');
+  assert.match(consoleStyles(), /\.modelTableBody\{[^}]*max-height:200px[^}]*overflow-y:auto/, '表格需固定高度可滚动');
   // 协议与余额服务商的选项集合必须与旧页一致，多一个少一个都会写进非法枚举
   for (const value of ['openai-compatible', 'anthropic'])
     assert.ok(html.includes(`value="${value}"`), `协议缺少 ${value}`);
